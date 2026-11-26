@@ -75,7 +75,7 @@ export default function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@urbannest.in"
+                placeholder="Enter admin email"
                 className="pl-9"
               />
             </div>
