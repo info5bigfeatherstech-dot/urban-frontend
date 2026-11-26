@@ -58,13 +58,14 @@ interface PropertyFormState {
   posterName: string;
   images: string[];
   imageUrlInput: string;
-  video: string;
+  videos: string[];
   isVerified: boolean;
   isFeatured: boolean;
 }
 
 const MAX_IMAGES_COUNT = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEOS_COUNT = 2;
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 30;
 
@@ -108,7 +109,7 @@ const EMPTY_FORM: PropertyFormState = {
   posterName: "UrbanNest Verified",
   images: [],
   imageUrlInput: "",
-  video: "",
+  videos: [],
   isVerified: false,
   isFeatured: false,
 };
@@ -324,7 +325,7 @@ export default function AdminDashboardPage() {
       posterName: p.posterName,
       images: Array.isArray(p.images) ? p.images : [],
       imageUrlInput: "",
-      video: p.video || "",
+      videos: Array.isArray(p.videos) ? p.videos : [],
       isVerified: p.isVerified,
       isFeatured: Boolean(p.isFeatured),
     });
@@ -352,7 +353,7 @@ export default function AdminDashboardPage() {
       postedBy: form.postedBy,
       posterName: form.posterName,
       images: form.images,
-      video: form.video,
+      videos: form.videos,
       isVerified: form.isVerified,
       isFeatured: form.isFeatured,
     };
@@ -444,9 +445,18 @@ export default function AdminDashboardPage() {
     toast.success("Image URL added");
   };
 
-  const uploadVideoFile = async (file: File) => {
-    if (file.size > MAX_VIDEO_BYTES) {
-      const msg = "Video file must be 200 MB or less";
+  const uploadVideoFiles = async (files: File[]) => {
+    const remainingSlots = MAX_VIDEOS_COUNT - form.videos.length;
+    if (remainingSlots <= 0 || files.length > remainingSlots) {
+      const msg = `Maximum ${MAX_VIDEOS_COUNT} videos allowed per property (${Math.max(0, remainingSlots)} slots remaining)`;
+      setFormError(msg);
+      toast.error("Video limit exceeded", msg);
+      return;
+    }
+
+    const oversized = files.find((f) => f.size > MAX_VIDEO_BYTES);
+    if (oversized) {
+      const msg = `"${oversized.name}" exceeds the 200 MB per-video limit`;
       setFormError(msg);
       toast.error("Video too large", msg);
       return;
@@ -456,22 +466,40 @@ export default function AdminDashboardPage() {
     setFormError("");
 
     try {
-      const duration = await readVideoDuration(file);
-      if (duration > MAX_VIDEO_SECONDS) {
-        const msg = `Video duration (${duration.toFixed(1)}s) exceeds the ${MAX_VIDEO_SECONDS}s limit`;
-        setFormError(msg);
-        toast.error("Video too long", msg);
-        return;
+      for (const file of files) {
+        const duration = await readVideoDuration(file);
+        if (duration > MAX_VIDEO_SECONDS) {
+          const msg = `"${file.name}" (${duration.toFixed(1)}s) exceeds the ${MAX_VIDEO_SECONDS}s limit`;
+          setFormError(msg);
+          toast.error("Video too long", msg);
+          return;
+        }
       }
 
-      const res = await adminService.uploadVideo(file);
-      setForm((prev) => ({ ...prev, video: res.url }));
+      const results = await Promise.all(
+        files.map((file) => adminService.uploadVideo(file))
+      );
+      const urls = results.map((r) => r.url);
+      setForm((prev) => ({
+        ...prev,
+        videos: [...prev.videos, ...urls],
+      }));
+
+      const totalOriginal = results.reduce((sum, r) => sum + (r.originalSize || 0), 0);
+      const totalCompressed = results.reduce((sum, r) => sum + (r.compressedSize || 0), 0);
+      const savedPct =
+        totalOriginal > 0
+          ? Math.max(0, Math.round(((totalOriginal - totalCompressed) / totalOriginal) * 100))
+          : 0;
       const statsText =
-        res.originalSize && res.compressedSize
-          ? `${formatBytes(res.originalSize)} → ${formatBytes(res.compressedSize)} (${res.savedPercent ?? 0}% smaller)`
+        totalOriginal > 0 && totalCompressed > 0
+          ? `${formatBytes(totalOriginal)} → ${formatBytes(totalCompressed)} (${savedPct}% smaller)`
           : "";
       setVideoCompressionInfo(statsText);
-      toast.success("Video uploaded and compressed", statsText || undefined);
+      toast.success(
+        `${urls.length} ${urls.length === 1 ? "video" : "videos"} uploaded and compressed`,
+        statsText || undefined
+      );
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data
@@ -551,7 +579,7 @@ export default function AdminDashboardPage() {
     }
 
     if (videoFiles.length > 0) {
-      await uploadVideoFile(videoFiles[0]);
+      await uploadVideoFiles(videoFiles);
     }
 
     if (fileInputRef.current) {
@@ -560,9 +588,9 @@ export default function AdminDashboardPage() {
   };
 
   const handleVideoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await uploadVideoFile(file);
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    await uploadVideoFiles(files);
     if (videoInputRef.current) {
       videoInputRef.current.value = "";
     }
@@ -893,24 +921,24 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* Property Video */}
+            {/* Property Videos */}
             <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-700">
-                  Property Video (Max 30s, 200 MB)
+                  Property Videos ({form.videos.length}/{MAX_VIDEOS_COUNT}, max 30s &amp; 200 MB each)
                 </label>
                 <div className="flex items-center gap-2">
-                  {form.video && !uploadingVideo && (
+                  {form.videos.length > 0 && !uploadingVideo && (
                     <button
                       type="button"
                       onClick={() => {
-                        setForm((prev) => ({ ...prev, video: "" }));
+                        setForm((prev) => ({ ...prev, videos: [] }));
                         setVideoCompressionInfo("");
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-600 transition-colors"
                     >
                       <X className="h-3.5 w-3.5" />
-                      <span>Remove Video</span>
+                      <span>Clear Videos</span>
                     </button>
                   )}
                   <label
@@ -930,6 +958,7 @@ export default function AdminDashboardPage() {
                       ref={videoInputRef}
                       type="file"
                       accept="video/*"
+                      multiple
                       onChange={handleVideoFileChange}
                       disabled={uploadingVideo}
                       className="hidden"
@@ -945,14 +974,34 @@ export default function AdminDashboardPage() {
                 </div>
               )}
 
-              {form.video && (
-                <div className="space-y-1.5">
-                  <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950">
-                    <video
-                      src={form.video}
-                      controls
-                      className="w-full max-h-48 object-contain"
-                    />
+              {form.videos.length > 0 && (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {form.videos.map((vidUrl, idx) => (
+                      <div
+                        key={`${vidUrl}-${idx}`}
+                        className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950"
+                      >
+                        <video
+                          src={vidUrl}
+                          controls
+                          className="w-full max-h-44 object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              videos: prev.videos.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          aria-label={`Remove video ${idx + 1}`}
+                          className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center transition-colors"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                   {videoCompressionInfo && (
                     <p className="text-[11px] font-medium text-emerald-700">
