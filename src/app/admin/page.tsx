@@ -86,19 +86,6 @@ const LISTING_TYPE_OPTIONS = [
   { label: "For Rent", value: "rent" },
 ];
 
-const PROPERTY_TYPE_OPTIONS = [
-  { label: "Apartment / Flat", value: "Apartment / Flat" },
-  { label: "Apartment", value: "Apartment" },
-  { label: "Villa", value: "Villa" },
-  { label: "House", value: "House" },
-  { label: "Independent House / Villa", value: "Independent House / Villa" },
-  { label: "Builder Floor", value: "Builder Floor" },
-  { label: "Penthouse", value: "Penthouse" },
-  { label: "Serviced Apartment", value: "Serviced Apartment" },
-  { label: "Studio Apartment", value: "Studio Apartment" },
-  { label: "Plot / Land", value: "Plot / Land" },
-];
-
 interface PropertyTableRowProps {
   property: Property;
   onToggleFlag: (p: Property, field: "isVerified" | "isFeatured") => void;

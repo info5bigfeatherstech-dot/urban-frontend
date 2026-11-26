@@ -18,12 +18,10 @@ import {
   RESIDENTIAL_DROPDOWN_ITEMS,
 } from "@/constants/navigation";
 import { CitySelector } from "./CitySelector";
-import { useUiStore } from "@/store/useUiStore";
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
   const [residentialExpanded, setResidentialExpanded] = useState(false);
-  const openContactModal = useUiStore((s) => s.openContactModal);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>

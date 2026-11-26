@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { MobileNav } from "./MobileNav";
 import { ContactModal } from "./ContactModal";
 import { MegaMenu, MegaMenuCategory } from "./MegaMenu";
-import { useUiStore } from "@/store/useUiStore";
 import { useCityStore } from "@/store/useCityStore";
 import { useStates } from "@/hooks/queries/useStates";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -43,7 +42,6 @@ export function Navbar() {
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navContainerRef = useRef<HTMLDivElement>(null);
   const searchWrapperRef = useRef<HTMLDivElement>(null);
-  const openContactModal = useUiStore((s) => s.openContactModal);
   const setSelectedCity = useCityStore((s) => s.setSelectedCity);
   const queryClient = useQueryClient();
   const { data: fetchedStates = [] } = useStates();
