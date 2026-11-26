@@ -35,6 +35,7 @@ export interface Property {
   possessionStatus: PossessionStatus;
   furnishingStatus: FurnishingStatus;
   images: string[];
+  video?: string;
   facing?: string;
   floor?: string;
   listingType: "buy" | "rent" | string;

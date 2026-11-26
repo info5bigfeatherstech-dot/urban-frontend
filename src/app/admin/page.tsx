@@ -10,7 +10,9 @@ import {
   CheckCircle2,
   Star,
   ExternalLink,
+  Loader2,
   Upload,
+  Video,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,8 +58,37 @@ interface PropertyFormState {
   posterName: string;
   images: string[];
   imageUrlInput: string;
+  video: string;
   isVerified: boolean;
   isFeatured: boolean;
+}
+
+const MAX_IMAGES_COUNT = 10;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+const MAX_VIDEO_SECONDS = 30;
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function readVideoDuration(file: File): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    const objectUrl = URL.createObjectURL(file);
+    video.onloadedmetadata = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(video.duration);
+    };
+    video.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Could not read video metadata"));
+    };
+    video.src = objectUrl;
+  });
 }
 
 const EMPTY_FORM: PropertyFormState = {
@@ -77,6 +108,7 @@ const EMPTY_FORM: PropertyFormState = {
   posterName: "UrbanNest Verified",
   images: [],
   imageUrlInput: "",
+  video: "",
   isVerified: false,
   isFeatured: false,
 };
@@ -214,8 +246,11 @@ export default function AdminDashboardPage() {
   const [form, setForm] = useState<PropertyFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoCompressionInfo, setVideoCompressionInfo] = useState<string>("");
   const [deleteTarget, setDeleteTarget] = useState<Property | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
 
   const { data: properties = [], isLoading } = useProperties({
     listingType: listingFilter === "all" ? undefined : listingFilter,
@@ -289,6 +324,7 @@ export default function AdminDashboardPage() {
       posterName: p.posterName,
       images: Array.isArray(p.images) ? p.images : [],
       imageUrlInput: "",
+      video: p.video || "",
       isVerified: p.isVerified,
       isFeatured: Boolean(p.isFeatured),
     });
@@ -316,6 +352,7 @@ export default function AdminDashboardPage() {
       postedBy: form.postedBy,
       posterName: form.posterName,
       images: form.images,
+      video: form.video,
       isVerified: form.isVerified,
       isFeatured: form.isFeatured,
     };
@@ -395,6 +432,10 @@ export default function AdminDashboardPage() {
   const handleAddImageUrl = () => {
     const trimmed = form.imageUrlInput.trim();
     if (!trimmed) return;
+    if (form.images.length >= MAX_IMAGES_COUNT) {
+      toast.error("Image limit reached", `Maximum ${MAX_IMAGES_COUNT} images allowed`);
+      return;
+    }
     setForm((prev) => ({
       ...prev,
       images: [...prev.images, trimmed],
@@ -403,36 +444,127 @@ export default function AdminDashboardPage() {
     toast.success("Image URL added");
   };
 
+  const uploadVideoFile = async (file: File) => {
+    if (file.size > MAX_VIDEO_BYTES) {
+      const msg = "Video file must be 200 MB or less";
+      setFormError(msg);
+      toast.error("Video too large", msg);
+      return;
+    }
+
+    setUploadingVideo(true);
+    setFormError("");
+
+    try {
+      const duration = await readVideoDuration(file);
+      if (duration > MAX_VIDEO_SECONDS) {
+        const msg = `Video duration (${duration.toFixed(1)}s) exceeds the ${MAX_VIDEO_SECONDS}s limit`;
+        setFormError(msg);
+        toast.error("Video too long", msg);
+        return;
+      }
+
+      const res = await adminService.uploadVideo(file);
+      setForm((prev) => ({ ...prev, video: res.url }));
+      const statsText =
+        res.originalSize && res.compressedSize
+          ? `${formatBytes(res.originalSize)} → ${formatBytes(res.compressedSize)} (${res.savedPercent ?? 0}% smaller)`
+          : "";
+      setVideoCompressionInfo(statsText);
+      toast.success("Video uploaded and compressed", statsText || undefined);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ||
+        (err instanceof Error ? err.message : "Video upload failed");
+      setFormError(msg);
+      toast.error("Video upload failed", msg);
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    setUploadingImage(true);
-    setFormError("");
+    const isVideoFile = (f: File) =>
+      f.type.startsWith("video/") || /\.(mp4|webm|mov|avi|mkv)$/i.test(f.name);
 
-    try {
-      const results = await Promise.all(
-        files.map((file) => adminService.uploadImage(file))
-      );
-      const urls = results.map((r) => r.url);
-      setForm((prev) => ({
-        ...prev,
-        images: [...prev.images, ...urls],
-      }));
-      toast.success(
-        `${urls.length} ${urls.length === 1 ? "image" : "images"} uploaded`
-      );
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message || "Image upload failed";
-      setFormError(msg);
-      toast.error("Image upload failed", msg);
-    } finally {
-      setUploadingImage(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+    const videoFiles = files.filter(isVideoFile);
+    const imageFiles = files.filter((f) => !isVideoFile(f));
+
+    if (imageFiles.length > 0) {
+      const remainingSlots = MAX_IMAGES_COUNT - form.images.length;
+      if (remainingSlots <= 0 || imageFiles.length > remainingSlots) {
+        const msg = `Maximum ${MAX_IMAGES_COUNT} images allowed per property (${Math.max(0, remainingSlots)} slots remaining)`;
+        setFormError(msg);
+        toast.error("Image limit exceeded", msg);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        return;
       }
+
+      const oversized = imageFiles.find((f) => f.size > MAX_IMAGE_BYTES);
+      if (oversized) {
+        const msg = `"${oversized.name}" exceeds the 10 MB per-image limit`;
+        setFormError(msg);
+        toast.error("Image too large", msg);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        return;
+      }
+
+      setUploadingImage(true);
+      setFormError("");
+
+      try {
+        const results = await Promise.all(
+          imageFiles.map((file) => adminService.uploadImage(file))
+        );
+        const urls = results.map((r) => r.url);
+        setForm((prev) => ({
+          ...prev,
+          images: [...prev.images, ...urls],
+        }));
+        const totalOriginal = results.reduce((sum, r) => sum + (r.originalSize || 0), 0);
+        const totalCompressed = results.reduce((sum, r) => sum + (r.compressedSize || 0), 0);
+        const savedPct =
+          totalOriginal > 0
+            ? Math.max(0, Math.round(((totalOriginal - totalCompressed) / totalOriginal) * 100))
+            : 0;
+        const statsDetail =
+          totalOriginal > 0 && totalCompressed > 0
+            ? `${formatBytes(totalOriginal)} → ${formatBytes(totalCompressed)} (${savedPct}% smaller)`
+            : undefined;
+        toast.success(
+          `${urls.length} ${urls.length === 1 ? "image" : "images"} uploaded`,
+          statsDetail
+        );
+      } catch (err: unknown) {
+        const msg =
+          (err as { response?: { data?: { message?: string } } })?.response?.data
+            ?.message || "Image upload failed";
+        setFormError(msg);
+        toast.error("Image upload failed", msg);
+      } finally {
+        setUploadingImage(false);
+      }
+    }
+
+    if (videoFiles.length > 0) {
+      await uploadVideoFile(videoFiles[0]);
+    }
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleVideoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadVideoFile(file);
+    if (videoInputRef.current) {
+      videoInputRef.current.value = "";
     }
   };
 
@@ -665,7 +797,7 @@ export default function AdminDashboardPage() {
             <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-700">
-                  Property Images ({form.images.length})
+                  Property Images ({form.images.length}/{MAX_IMAGES_COUNT}, max 10 MB each)
                 </label>
                 <div className="flex items-center gap-2">
                   {form.images.length > 0 && !uploadingImage && (
@@ -678,13 +810,23 @@ export default function AdminDashboardPage() {
                       <span>Clear All</span>
                     </button>
                   )}
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 cursor-pointer transition-colors">
-                    <Upload className="h-3.5 w-3.5 text-primary" />
+                  <label
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800 transition-colors ${
+                      uploadingImage
+                        ? "opacity-60 cursor-not-allowed"
+                        : "hover:bg-slate-200 cursor-pointer"
+                    }`}
+                  >
+                    {uploadingImage ? (
+                      <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5 text-primary" />
+                    )}
                     <span>{uploadingImage ? "Uploading..." : "Upload from Computer"}</span>
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/*"
                       multiple
                       onChange={handleImageFileChange}
                       disabled={uploadingImage}
@@ -749,6 +891,76 @@ export default function AdminDashboardPage() {
                   Add URL
                 </Button>
               </div>
+            </div>
+
+            {/* Property Video */}
+            <div className="space-y-2.5 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-slate-700">
+                  Property Video (Max 30s, 200 MB)
+                </label>
+                <div className="flex items-center gap-2">
+                  {form.video && !uploadingVideo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForm((prev) => ({ ...prev, video: "" }));
+                        setVideoCompressionInfo("");
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-600 transition-colors"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Remove Video</span>
+                    </button>
+                  )}
+                  <label
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800 transition-colors ${
+                      uploadingVideo
+                        ? "opacity-60 cursor-not-allowed"
+                        : "hover:bg-slate-200 cursor-pointer"
+                    }`}
+                  >
+                    {uploadingVideo ? (
+                      <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
+                    ) : (
+                      <Video className="h-3.5 w-3.5 text-primary" />
+                    )}
+                    <span>{uploadingVideo ? "Compressing & Uploading..." : "Upload Video"}</span>
+                    <input
+                      ref={videoInputRef}
+                      type="file"
+                      accept="video/*"
+                      onChange={handleVideoFileChange}
+                      disabled={uploadingVideo}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {uploadingVideo && (
+                <div className="flex items-center gap-2.5 rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-xs font-medium text-slate-700">
+                  <Loader2 className="h-4 w-4 text-primary animate-spin shrink-0" />
+                  <span>Compressing and uploading video... Please wait.</span>
+                </div>
+              )}
+
+              {form.video && (
+                <div className="space-y-1.5">
+                  <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950">
+                    <video
+                      src={form.video}
+                      controls
+                      className="w-full max-h-48 object-contain"
+                    />
+                  </div>
+                  {videoCompressionInfo && (
+                    <p className="text-[11px] font-medium text-emerald-700">
+                      Compressed: {videoCompressionInfo}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Status Toggles */}
