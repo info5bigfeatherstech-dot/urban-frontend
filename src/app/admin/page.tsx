@@ -64,6 +64,11 @@ interface PropertyFormState {
   isFeatured: boolean;
 }
 
+interface PendingMediaItem {
+  file: File;
+  previewUrl: string;
+}
+
 const MAX_IMAGES_COUNT = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEOS_COUNT = 2;
@@ -248,9 +253,10 @@ export default function AdminDashboardPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<PropertyFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [uploadingVideo, setUploadingVideo] = useState(false);
-  const [videoCompressionInfo, setVideoCompressionInfo] = useState<string>("");
+  const [pendingImages, setPendingImages] = useState<PendingMediaItem[]>([]);
+  const [pendingVideos, setPendingVideos] = useState<PendingMediaItem[]>([]);
+  const [validatingVideo, setValidatingVideo] = useState(false);
+  const [savingMedia, setSavingMedia] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Property | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -301,66 +307,115 @@ export default function AdminDashboardPage() {
     };
   }, [properties]);
 
+  const clearPendingMedia = useCallback(() => {
+    setPendingImages((prev) => {
+      prev.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      return [];
+    });
+    setPendingVideos((prev) => {
+      prev.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      return [];
+    });
+  }, []);
+
   const openCreateModal = () => {
+    clearPendingMedia();
     setEditingId(null);
     setForm(EMPTY_FORM);
     setFormError("");
     setModalOpen(true);
   };
 
-  const openEditModal = useCallback((p: Property) => {
-    setEditingId(p.id);
-    setForm({
-      title: p.title,
-      listingType: p.listingType === "rent" ? "rent" : "buy",
-      propertyType: p.propertyType,
-      price: String(p.price),
-      bhk: String(p.bhk),
-      baths: String(p.baths),
-      areaSqFt: String(p.areaSqFt),
-      state: p.state,
-      city: p.city,
-      locality: p.locality,
-      possessionStatus: p.possessionStatus,
-      furnishingStatus: p.furnishingStatus,
-      postedBy: p.postedBy,
-      posterName: p.posterName,
-      images: Array.isArray(p.images) ? p.images : [],
-      imageUrlInput: "",
-      videos: Array.isArray(p.videos) ? p.videos : [],
-      isVerified: p.isVerified,
-      isFeatured: Boolean(p.isFeatured),
-    });
-    setFormError("");
-    setModalOpen(true);
-  }, []);
+  const openEditModal = useCallback(
+    (p: Property) => {
+      clearPendingMedia();
+      setEditingId(p.id);
+      setForm({
+        title: p.title,
+        listingType: p.listingType === "rent" ? "rent" : "buy",
+        propertyType: p.propertyType,
+        price: String(p.price),
+        bhk: String(p.bhk),
+        baths: String(p.baths),
+        areaSqFt: String(p.areaSqFt),
+        state: p.state,
+        city: p.city,
+        locality: p.locality,
+        possessionStatus: p.possessionStatus,
+        furnishingStatus: p.furnishingStatus,
+        postedBy: p.postedBy,
+        posterName: p.posterName,
+        images: Array.isArray(p.images) ? p.images : [],
+        imageUrlInput: "",
+        videos: Array.isArray(p.videos) ? p.videos : [],
+        isVerified: p.isVerified,
+        isFeatured: Boolean(p.isFeatured),
+      });
+      setFormError("");
+      setModalOpen(true);
+    },
+    [clearPendingMedia]
+  );
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
-    const matchedState = statesList.find((s) => s.name === form.state);
-    const payload: Partial<Property> = {
-      title: form.title,
-      listingType: form.listingType,
-      propertyType: form.propertyType || "Apartment / Flat",
-      price: Number(form.price) || 0,
-      bhk: Number(form.bhk) || 1,
-      baths: Number(form.baths) || 1,
-      areaSqFt: Number(form.areaSqFt) || 100,
-      state: form.state,
-      city: form.city || matchedState?.hubCity || form.state,
-      locality: form.locality,
-      possessionStatus: form.possessionStatus,
-      furnishingStatus: form.furnishingStatus,
-      postedBy: form.postedBy,
-      posterName: form.posterName,
-      images: form.images,
-      videos: form.videos,
-      isVerified: form.isVerified,
-      isFeatured: form.isFeatured,
-    };
+    setSavingMedia(true);
 
     try {
+      let uploadedImageUrls: string[] = [];
+      let uploadedVideoUrls: string[] = [];
+
+      if (pendingImages.length > 0) {
+        const imgResults = await Promise.all(
+          pendingImages.map((item) => adminService.uploadImage(item.file))
+        );
+        uploadedImageUrls = imgResults.map((r) => r.url);
+        const totalOrig = imgResults.reduce((s, r) => s + (r.originalSize || 0), 0);
+        const totalComp = imgResults.reduce((s, r) => s + (r.compressedSize || 0), 0);
+        if (totalOrig > 0 && totalComp > 0) {
+          console.info(
+            `[Media Compression] Images (${imgResults.length}): ${formatBytes(totalOrig)} -> ${formatBytes(totalComp)}`
+          );
+        }
+      }
+
+      if (pendingVideos.length > 0) {
+        const vidResults = await Promise.all(
+          pendingVideos.map((item) => adminService.uploadVideo(item.file))
+        );
+        uploadedVideoUrls = vidResults.map((r) => r.url);
+        const totalOrig = vidResults.reduce((s, r) => s + (r.originalSize || 0), 0);
+        const totalComp = vidResults.reduce((s, r) => s + (r.compressedSize || 0), 0);
+        if (totalOrig > 0 && totalComp > 0) {
+          console.info(
+            `[Media Compression] Videos (${vidResults.length}): ${formatBytes(totalOrig)} -> ${formatBytes(totalComp)}`
+          );
+        }
+      }
+
+      const matchedState = statesList.find((s) => s.name === form.state);
+      const payload: Partial<Property> = {
+        title: form.title,
+        listingType: form.listingType,
+        propertyType: form.propertyType || "Apartment / Flat",
+        price: Number(form.price) || 0,
+        bhk: Number(form.bhk) || 1,
+        baths: Number(form.baths) || 1,
+        areaSqFt: Number(form.areaSqFt) || 100,
+        state: form.state,
+        city: form.city || matchedState?.hubCity || form.state,
+        locality: form.locality,
+        possessionStatus: form.possessionStatus,
+        furnishingStatus: form.furnishingStatus,
+        postedBy: form.postedBy,
+        posterName: form.posterName,
+        images: [...form.images, ...uploadedImageUrls],
+        videos: [...form.videos, ...uploadedVideoUrls],
+        isVerified: form.isVerified,
+        isFeatured: form.isFeatured,
+      };
+
       if (editingId) {
         await updateMutation.mutateAsync({ id: editingId, payload });
         toast.success("Property updated", form.title);
@@ -368,13 +423,18 @@ export default function AdminDashboardPage() {
         await createMutation.mutateAsync(payload);
         toast.success("Property added", form.title);
       }
+      clearPendingMedia();
       setModalOpen(false);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message || "Failed to save property";
+          ?.message ||
+        (err instanceof Error ? err.message : "Failed to save property");
+      console.error("[Property Save Error]", msg);
       setFormError(msg);
       toast.error("Failed to save property", msg);
+    } finally {
+      setSavingMedia(false);
     }
   };
 
@@ -424,8 +484,21 @@ export default function AdminDashboardPage() {
     toast.info("Image removed");
   };
 
+  const handleRemovePendingImageAt = (idx: number) => {
+    setPendingImages((prev) => {
+      const target = prev[idx];
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((_, i) => i !== idx);
+    });
+    toast.info("Image removed");
+  };
+
   const handleClearAllImages = () => {
     setForm((prev) => ({ ...prev, images: [] }));
+    setPendingImages((prev) => {
+      prev.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      return [];
+    });
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -435,8 +508,10 @@ export default function AdminDashboardPage() {
   const handleAddImageUrl = () => {
     const trimmed = form.imageUrlInput.trim();
     if (!trimmed) return;
-    if (form.images.length >= MAX_IMAGES_COUNT) {
-      toast.error("Image limit reached", `Maximum ${MAX_IMAGES_COUNT} images allowed`);
+    if (form.images.length + pendingImages.length >= MAX_IMAGES_COUNT) {
+      const msg = `Maximum ${MAX_IMAGES_COUNT} images allowed per property`;
+      console.error(`[Image Limit Exceeded] ${msg}`);
+      toast.error("Image limit reached", msg);
       return;
     }
     setForm((prev) => ({
@@ -447,10 +522,41 @@ export default function AdminDashboardPage() {
     toast.success("Image URL added");
   };
 
-  const uploadVideoFiles = async (files: File[]) => {
-    const remainingSlots = MAX_VIDEOS_COUNT - form.videos.length;
+  const queueImageFiles = (imageFiles: File[]) => {
+    const remainingSlots = MAX_IMAGES_COUNT - (form.images.length + pendingImages.length);
+    if (remainingSlots <= 0 || imageFiles.length > remainingSlots) {
+      const msg = `Maximum ${MAX_IMAGES_COUNT} images allowed per property (${Math.max(0, remainingSlots)} slots remaining)`;
+      console.error(`[Image Limit Exceeded] ${msg}`);
+      setFormError(msg);
+      toast.error("Image limit exceeded", msg);
+      return;
+    }
+
+    const oversized = imageFiles.find((f) => f.size > MAX_IMAGE_BYTES);
+    if (oversized) {
+      const msg = `"${oversized.name}" (${formatBytes(oversized.size)}) exceeds the 10 MB per-image size limit`;
+      console.error(`[Image Size Limit Exceeded] ${msg}`);
+      setFormError(msg);
+      toast.error("Image too large", msg);
+      return;
+    }
+
+    const items: PendingMediaItem[] = imageFiles.map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setPendingImages((prev) => [...prev, ...items]);
+    setFormError("");
+    toast.success(
+      `${items.length} ${items.length === 1 ? "image" : "images"} ready to upload on save`
+    );
+  };
+
+  const queueVideoFiles = async (files: File[]) => {
+    const remainingSlots = MAX_VIDEOS_COUNT - (form.videos.length + pendingVideos.length);
     if (remainingSlots <= 0 || files.length > remainingSlots) {
       const msg = `Maximum ${MAX_VIDEOS_COUNT} videos allowed per property (${Math.max(0, remainingSlots)} slots remaining)`;
+      console.error(`[Video Limit Exceeded] ${msg}`);
       setFormError(msg);
       toast.error("Video limit exceeded", msg);
       return;
@@ -458,59 +564,43 @@ export default function AdminDashboardPage() {
 
     const oversized = files.find((f) => f.size > MAX_VIDEO_BYTES);
     if (oversized) {
-      const msg = `"${oversized.name}" exceeds the 200 MB per-video limit`;
+      const msg = `"${oversized.name}" (${formatBytes(oversized.size)}) exceeds the maximum allowed video size limit of 200 MB`;
+      console.error(`[Video Size Limit Exceeded] ${msg}`);
       setFormError(msg);
       toast.error("Video too large", msg);
       return;
     }
 
-    setUploadingVideo(true);
+    setValidatingVideo(true);
     setFormError("");
 
     try {
       for (const file of files) {
         const duration = await readVideoDuration(file);
         if (duration > MAX_VIDEO_SECONDS) {
-          const msg = `"${file.name}" (${duration.toFixed(1)}s) exceeds the ${MAX_VIDEO_SECONDS}s limit`;
+          const msg = `"${file.name}" (${duration.toFixed(1)}s) exceeds the maximum allowed ${MAX_VIDEO_SECONDS}s video duration limit`;
+          console.error(`[Video Duration Limit Exceeded] ${msg}`);
           setFormError(msg);
           toast.error("Video too long", msg);
           return;
         }
       }
 
-      const results = await Promise.all(
-        files.map((file) => adminService.uploadVideo(file))
-      );
-      const urls = results.map((r) => r.url);
-      setForm((prev) => ({
-        ...prev,
-        videos: [...prev.videos, ...urls],
+      const items: PendingMediaItem[] = files.map((file) => ({
+        file,
+        previewUrl: URL.createObjectURL(file),
       }));
-
-      const totalOriginal = results.reduce((sum, r) => sum + (r.originalSize || 0), 0);
-      const totalCompressed = results.reduce((sum, r) => sum + (r.compressedSize || 0), 0);
-      const savedPct =
-        totalOriginal > 0
-          ? Math.max(0, Math.round(((totalOriginal - totalCompressed) / totalOriginal) * 100))
-          : 0;
-      const statsText =
-        totalOriginal > 0 && totalCompressed > 0
-          ? `${formatBytes(totalOriginal)} → ${formatBytes(totalCompressed)} (${savedPct}% smaller)`
-          : "";
-      setVideoCompressionInfo(statsText);
+      setPendingVideos((prev) => [...prev, ...items]);
       toast.success(
-        `${urls.length} ${urls.length === 1 ? "video" : "videos"} uploaded and compressed`,
-        statsText || undefined
+        `${items.length} ${items.length === 1 ? "video" : "videos"} ready to compress & upload on save`
       );
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ||
-        (err instanceof Error ? err.message : "Video upload failed");
+      const msg = err instanceof Error ? err.message : "Could not validate video file";
+      console.error(`[Video Validation Error] ${msg}`);
       setFormError(msg);
-      toast.error("Video upload failed", msg);
+      toast.error("Invalid video", msg);
     } finally {
-      setUploadingVideo(false);
+      setValidatingVideo(false);
     }
   };
 
@@ -525,63 +615,11 @@ export default function AdminDashboardPage() {
     const imageFiles = files.filter((f) => !isVideoFile(f));
 
     if (imageFiles.length > 0) {
-      const remainingSlots = MAX_IMAGES_COUNT - form.images.length;
-      if (remainingSlots <= 0 || imageFiles.length > remainingSlots) {
-        const msg = `Maximum ${MAX_IMAGES_COUNT} images allowed per property (${Math.max(0, remainingSlots)} slots remaining)`;
-        setFormError(msg);
-        toast.error("Image limit exceeded", msg);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-        return;
-      }
-
-      const oversized = imageFiles.find((f) => f.size > MAX_IMAGE_BYTES);
-      if (oversized) {
-        const msg = `"${oversized.name}" exceeds the 10 MB per-image limit`;
-        setFormError(msg);
-        toast.error("Image too large", msg);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-        return;
-      }
-
-      setUploadingImage(true);
-      setFormError("");
-
-      try {
-        const results = await Promise.all(
-          imageFiles.map((file) => adminService.uploadImage(file))
-        );
-        const urls = results.map((r) => r.url);
-        setForm((prev) => ({
-          ...prev,
-          images: [...prev.images, ...urls],
-        }));
-        const totalOriginal = results.reduce((sum, r) => sum + (r.originalSize || 0), 0);
-        const totalCompressed = results.reduce((sum, r) => sum + (r.compressedSize || 0), 0);
-        const savedPct =
-          totalOriginal > 0
-            ? Math.max(0, Math.round(((totalOriginal - totalCompressed) / totalOriginal) * 100))
-            : 0;
-        const statsDetail =
-          totalOriginal > 0 && totalCompressed > 0
-            ? `${formatBytes(totalOriginal)} → ${formatBytes(totalCompressed)} (${savedPct}% smaller)`
-            : undefined;
-        toast.success(
-          `${urls.length} ${urls.length === 1 ? "image" : "images"} uploaded`,
-          statsDetail
-        );
-      } catch (err: unknown) {
-        const msg =
-          (err as { response?: { data?: { message?: string } } })?.response?.data
-            ?.message || "Image upload failed";
-        setFormError(msg);
-        toast.error("Image upload failed", msg);
-      } finally {
-        setUploadingImage(false);
-      }
+      queueImageFiles(imageFiles);
     }
 
     if (videoFiles.length > 0) {
-      await uploadVideoFiles(videoFiles);
+      await queueVideoFiles(videoFiles);
     }
 
     if (fileInputRef.current) {
@@ -592,7 +630,7 @@ export default function AdminDashboardPage() {
   const handleVideoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    await uploadVideoFiles(files);
+    await queueVideoFiles(files);
     if (videoInputRef.current) {
       videoInputRef.current.value = "";
     }
@@ -705,7 +743,13 @@ export default function AdminDashboardPage() {
         </div>
 
       {/* Add / Edit Property Dialog */}
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+      <Dialog
+        open={modalOpen}
+        onOpenChange={(open) => {
+          if (!open) clearPendingMedia();
+          setModalOpen(open);
+        }}
+      >
         <DialogContent className="sm:max-w-[660px]">
           <DialogHeader className="border-b border-slate-100 pb-3">
             <DialogTitle className="text-lg font-heading font-extrabold text-slate-900">
@@ -827,10 +871,10 @@ export default function AdminDashboardPage() {
             <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-700">
-                  Property Images ({form.images.length}/{MAX_IMAGES_COUNT}, max 10 MB each)
+                  Property Images ({form.images.length + pendingImages.length}/{MAX_IMAGES_COUNT}, max 10 MB each)
                 </label>
                 <div className="flex items-center gap-2">
-                  {form.images.length > 0 && !uploadingImage && (
+                  {(form.images.length > 0 || pendingImages.length > 0) && !savingMedia && (
                     <button
                       type="button"
                       onClick={handleClearAllImages}
@@ -842,31 +886,27 @@ export default function AdminDashboardPage() {
                   )}
                   <label
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800 transition-colors ${
-                      uploadingImage
+                      savingMedia
                         ? "opacity-60 cursor-not-allowed"
                         : "hover:bg-slate-200 cursor-pointer"
                     }`}
                   >
-                    {uploadingImage ? (
-                      <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
-                    ) : (
-                      <Upload className="h-3.5 w-3.5 text-primary" />
-                    )}
-                    <span>{uploadingImage ? "Uploading..." : "Upload from Computer"}</span>
+                    <Upload className="h-3.5 w-3.5 text-primary" />
+                    <span>Select from Computer</span>
                     <input
                       ref={fileInputRef}
                       type="file"
                       accept="image/*,video/*"
                       multiple
                       onChange={handleImageFileChange}
-                      disabled={uploadingImage}
+                      disabled={savingMedia}
                       className="hidden"
                     />
                   </label>
                 </div>
               </div>
 
-              {form.images.length > 0 && (
+              {(form.images.length > 0 || pendingImages.length > 0) && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {form.images.map((imgUrl, idx) => (
                     <div
@@ -889,6 +929,31 @@ export default function AdminDashboardPage() {
                         type="button"
                         onClick={() => handleRemoveImageAt(idx)}
                         aria-label={`Remove image ${idx + 1}`}
+                        className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center transition-colors"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {pendingImages.map((item, idx) => (
+                    <div
+                      key={item.previewUrl}
+                      className="relative h-24 rounded-xl overflow-hidden border border-amber-300 bg-slate-100"
+                    >
+                      <Image
+                        src={item.previewUrl}
+                        alt={item.file.name}
+                        fill
+                        sizes="(max-width: 640px) 50vw, 200px"
+                        className="object-cover"
+                      />
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold uppercase">
+                        Ready
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePendingImageAt(idx)}
+                        aria-label={`Remove ${item.file.name}`}
                         className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center transition-colors"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -929,15 +994,18 @@ export default function AdminDashboardPage() {
             <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-700">
-                  Property Videos ({form.videos.length}/{MAX_VIDEOS_COUNT}, max 30s &amp; 200 MB each)
+                  Property Videos ({form.videos.length + pendingVideos.length}/{MAX_VIDEOS_COUNT}, max 30s &amp; 200 MB each)
                 </label>
                 <div className="flex items-center gap-2">
-                  {form.videos.length > 0 && !uploadingVideo && (
+                  {(form.videos.length > 0 || pendingVideos.length > 0) && !savingMedia && (
                     <button
                       type="button"
                       onClick={() => {
                         setForm((prev) => ({ ...prev, videos: [] }));
-                        setVideoCompressionInfo("");
+                        setPendingVideos((prev) => {
+                          prev.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+                          return [];
+                        });
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-600 transition-colors"
                     >
@@ -947,71 +1015,86 @@ export default function AdminDashboardPage() {
                   )}
                   <label
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800 transition-colors ${
-                      uploadingVideo
+                      validatingVideo || savingMedia
                         ? "opacity-60 cursor-not-allowed"
                         : "hover:bg-slate-200 cursor-pointer"
                     }`}
                   >
-                    {uploadingVideo ? (
+                    {validatingVideo ? (
                       <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
                     ) : (
                       <Video className="h-3.5 w-3.5 text-primary" />
                     )}
-                    <span>{uploadingVideo ? "Compressing & Uploading..." : "Upload Video"}</span>
+                    <span>{validatingVideo ? "Checking Video..." : "Select Video"}</span>
                     <input
                       ref={videoInputRef}
                       type="file"
                       accept="video/*"
                       multiple
                       onChange={handleVideoFileChange}
-                      disabled={uploadingVideo}
+                      disabled={validatingVideo || savingMedia}
                       className="hidden"
                     />
                   </label>
                 </div>
               </div>
 
-              {uploadingVideo && (
-                <div className="flex items-center gap-2.5 rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-xs font-medium text-slate-700">
-                  <Loader2 className="h-4 w-4 text-primary animate-spin shrink-0" />
-                  <span>Compressing and uploading video... Please wait.</span>
-                </div>
-              )}
-
-              {form.videos.length > 0 && (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {form.videos.map((vidUrl, idx) => (
-                      <div
-                        key={`${vidUrl}-${idx}`}
-                        className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950"
+              {(form.videos.length > 0 || pendingVideos.length > 0) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {form.videos.map((vidUrl, idx) => (
+                    <div
+                      key={`${vidUrl}-${idx}`}
+                      className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950"
+                    >
+                      <video
+                        src={vidUrl}
+                        controls
+                        className="w-full max-h-44 object-contain"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            videos: prev.videos.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        aria-label={`Remove video ${idx + 1}`}
+                        className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center transition-colors"
                       >
-                        <video
-                          src={vidUrl}
-                          controls
-                          className="w-full max-h-44 object-contain"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setForm((prev) => ({
-                              ...prev,
-                              videos: prev.videos.filter((_, i) => i !== idx),
-                            }))
-                          }
-                          aria-label={`Remove video ${idx + 1}`}
-                          className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center transition-colors"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                  {videoCompressionInfo && (
-                    <p className="text-[11px] font-medium text-emerald-700">
-                      Compressed: {videoCompressionInfo}
-                    </p>
-                  )}
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {pendingVideos.map((item, idx) => (
+                    <div
+                      key={item.previewUrl}
+                      className="relative rounded-xl overflow-hidden border border-amber-300 bg-slate-950"
+                    >
+                      <video
+                        src={item.previewUrl}
+                        controls
+                        className="w-full max-h-44 object-contain"
+                      />
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold uppercase">
+                        Ready ({formatBytes(item.file.size)})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPendingVideos((prev) => {
+                            const target = prev[idx];
+                            if (target) URL.revokeObjectURL(target.previewUrl);
+                            return prev.filter((_, i) => i !== idx);
+                          })
+                        }
+                        aria-label={`Remove ${item.file.name}`}
+                        className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center transition-colors"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -1072,19 +1155,34 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={savingMedia}
+                onClick={() => {
+                  clearPendingMedia();
+                  setModalOpen(false);
+                }}
+              >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                disabled={createMutation.isPending || updateMutation.isPending}
-                className="bg-primary hover:bg-primary-hover text-white font-bold"
+                disabled={savingMedia || createMutation.isPending || updateMutation.isPending}
+                className="bg-primary hover:bg-primary-hover text-white font-bold gap-2"
               >
-                {createMutation.isPending || updateMutation.isPending
-                  ? "Saving..."
-                  : editingId
-                  ? "Update Property"
-                  : "Create Property"}
+                {(savingMedia || createMutation.isPending || updateMutation.isPending) && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}
+                <span>
+                  {savingMedia
+                    ? "Compressing & Uploading Media..."
+                    : createMutation.isPending || updateMutation.isPending
+                    ? "Saving..."
+                    : editingId
+                    ? "Update Property"
+                    : "Create Property"}
+                </span>
               </Button>
             </div>
           </form>
