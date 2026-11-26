@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Plus,
@@ -136,14 +137,15 @@ const PropertyTableRow = React.memo(function PropertyTableRow({
     <tr className="hover:bg-slate-50/70">
       <td className="py-3.5 px-4">
         <div className="relative h-12 w-16 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
-          <img
+          <Image
             src={
               p.images?.[0] ||
               "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=400&auto=format&fit=crop&q=80"
             }
             alt={p.title}
-            loading="lazy"
-            className="h-full w-full object-cover"
+            fill
+            sizes="64px"
+            className="object-cover"
           />
           {p.images && p.images.length > 1 && (
             <span className="absolute bottom-0.5 right-0.5 px-1 py-0.2 rounded bg-black/70 text-white text-[9px] font-bold">
@@ -871,10 +873,12 @@ export default function AdminDashboardPage() {
                       key={`${imgUrl}-${idx}`}
                       className="relative h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100"
                     >
-                      <img
+                      <Image
                         src={imgUrl}
                         alt={`Property image ${idx + 1}`}
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="(max-width: 640px) 50vw, 200px"
+                        className="object-cover"
                       />
                       {idx === 0 && (
                         <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-primary text-white text-[9px] font-bold uppercase">

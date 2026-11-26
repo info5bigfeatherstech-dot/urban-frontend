@@ -66,14 +66,25 @@ export function AdminShell({
       {/* Full-Height Left Sidebar */}
       <aside className="w-full lg:w-64 shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-4 flex flex-col justify-between lg:sticky lg:top-0 lg:h-screen">
         <div className="space-y-6">
-          <div className="px-2 pt-1">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-              <Building2 className="h-4 w-4" />
-              <span>UrbanNest Admin</span>
+          <div className="px-2 pt-1 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                <Building2 className="h-4 w-4 shrink-0" />
+                <span>UrbanNest Admin</span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1 truncate">
+                {admin?.email || "Admin"}
+              </p>
             </div>
-            <p className="text-[11px] text-slate-500 mt-1 truncate">
-              {admin?.email || "Admin"}
-            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLogout}
+              className="lg:hidden shrink-0 gap-1.5 text-xs text-slate-700 h-8 px-2.5"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Logout</span>
+            </Button>
           </div>
 
           <nav className="flex lg:flex-col gap-1.5">

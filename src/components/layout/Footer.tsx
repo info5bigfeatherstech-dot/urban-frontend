@@ -96,7 +96,7 @@ export function Footer() {
           </div>
 
           {/* Quick contact blurb */}
-          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-6 self-start lg:pt-2">
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 self-start lg:pt-2">
             <div>
               <div className="flex items-center gap-2 text-accent font-semibold text-sm mb-1.5">
                 <Phone className="h-4 w-4 shrink-0" />
@@ -111,7 +111,7 @@ export function Footer() {
                 <Mail className="h-4 w-4 shrink-0" />
                 <span>Write to Us</span>
               </div>
-              <p className="text-sm text-white font-medium">concierge@urbannest.in</p>
+              <p className="text-sm text-white font-medium break-all">concierge@urbannest.in</p>
               <p className="text-xs text-white/60 mt-1">Average response time: 2 hours</p>
             </div>
 
@@ -127,7 +127,7 @@ export function Footer() {
         </div>
 
         {/* Row 2: Link Columns */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title} className="space-y-3">
               <h4 className="font-heading text-sm font-semibold text-white tracking-wide">

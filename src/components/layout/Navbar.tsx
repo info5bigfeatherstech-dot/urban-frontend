@@ -228,7 +228,7 @@ export function Navbar() {
             {/* Center Search Bar with State Autocomplete */}
             <div
               ref={searchWrapperRef}
-              className="relative flex-1 min-w-[180px] max-w-md lg:max-w-lg"
+              className="relative flex-1 min-w-0 max-w-md lg:max-w-lg"
             >
               <form
                 onSubmit={handleNavSearchSubmit}

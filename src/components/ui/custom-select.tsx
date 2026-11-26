@@ -107,7 +107,7 @@ export function CustomSelect<T = string | number | null>({
         <div
           style={{ backgroundColor: "#ffffff" }}
           className={cn(
-            "smooth-dropdown absolute z-50 mt-1.5 w-full min-w-[180px] max-h-64 overflow-y-auto rounded-xl border border-border bg-white p-1.5 shadow-lg custom-scrollbar",
+            "smooth-dropdown absolute z-50 mt-1.5 w-full sm:min-w-[180px] max-h-64 overflow-y-auto rounded-xl border border-border bg-white p-1.5 shadow-lg custom-scrollbar",
             align === "right" ? "right-0" : "left-0"
           )}
         >

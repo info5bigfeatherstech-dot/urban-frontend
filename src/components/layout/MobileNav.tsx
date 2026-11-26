@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Menu, ChevronDown, PhoneCall } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Menu, ChevronDown, PhoneCall, Search } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -20,8 +21,21 @@ import {
 import { CitySelector } from "./CitySelector";
 
 export function MobileNav() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [residentialExpanded, setResidentialExpanded] = useState(false);
+  const [mobileQuery, setMobileQuery] = useState("");
+
+  const handleMobileSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = mobileQuery.trim();
+    setOpen(false);
+    if (q) {
+      router.push(`/search?q=${encodeURIComponent(q)}`);
+    } else {
+      router.push("/search");
+    }
+  };
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -45,6 +59,25 @@ export function MobileNav() {
             <BrandLogo />
             <SheetTitle className="sr-only">Mobile Navigation</SheetTitle>
           </SheetHeader>
+
+          {/* Mobile Search */}
+          <form onSubmit={handleMobileSearch} className="relative flex items-center">
+            <Search className="absolute left-3 h-4 w-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={mobileQuery}
+              onChange={(e) => setMobileQuery(e.target.value)}
+              placeholder="Search state, locality..."
+              aria-label="Search properties"
+              className="w-full h-10 pl-9 pr-16 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary"
+            />
+            <button
+              type="submit"
+              className="absolute right-1.5 h-7 px-2.5 rounded-lg bg-primary text-white text-[11px] font-semibold"
+            >
+              Go
+            </button>
+          </form>
 
           {/* City Selector on mobile */}
           <div className="flex items-center justify-between pt-1">
