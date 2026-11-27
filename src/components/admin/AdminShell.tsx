@@ -129,7 +129,7 @@ export function AdminShell({
       <div className="flex-1 min-w-0 w-full flex flex-col">
         <header className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-heading font-bold text-slate-800">
               {title}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>

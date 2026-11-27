@@ -34,7 +34,7 @@ export default function PostPropertyPage() {
                 <Sparkles className="h-4 w-4" />
                 <span>100% Free Listing • Zero Commission</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 List Your Property for Free
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -59,7 +59,7 @@ export default function PostPropertyPage() {
               <div className="h-14 w-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
-              <h3 className="text-2xl font-heading font-extrabold text-slate-900">
+              <h3 className="text-2xl font-heading font-bold text-slate-900">
                 Your Property is Live!
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
@@ -91,7 +91,7 @@ export default function PostPropertyPage() {
                   <button
                     type="button"
                     onClick={() => setListingType("sell")}
-                    className={`py-3 rounded-2xl border text-sm font-extrabold transition-all ${
+                    className={`py-3 rounded-2xl border text-sm font-bold transition-all ${
                       listingType === "sell"
                         ? "bg-primary text-white border-primary shadow-sm"
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -102,7 +102,7 @@ export default function PostPropertyPage() {
                   <button
                     type="button"
                     onClick={() => setListingType("rent")}
-                    className={`py-3 rounded-2xl border text-sm font-extrabold transition-all ${
+                    className={`py-3 rounded-2xl border text-sm font-bold transition-all ${
                       listingType === "rent"
                         ? "bg-primary text-white border-primary shadow-sm"
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -224,7 +224,7 @@ export default function PostPropertyPage() {
 
                 <Button
                   type="submit"
-                  className="bg-primary hover:bg-primary-hover text-white text-xs font-extrabold h-11 px-8 rounded-xl shadow-md gap-2"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold h-11 px-8 rounded-xl shadow-md gap-2"
                 >
                   <Send className="h-4 w-4" />
                   <span>Publish Property Free</span>

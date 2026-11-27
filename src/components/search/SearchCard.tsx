@@ -133,7 +133,7 @@ export function SearchCard() {
 
           <Button
             type="submit"
-            className="h-12 px-8 gap-2.5 w-full sm:w-auto shrink-0 font-extrabold text-sm tracking-wide bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-lg shadow-amber-500/25 rounded-xl transition-transform hover:scale-[1.02] active:scale-[0.98]"
+            className="h-12 px-8 gap-2.5 w-full sm:w-auto shrink-0 font-bold text-sm tracking-wide bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-lg shadow-amber-500/25 rounded-xl transition-transform hover:scale-[1.02] active:scale-[0.98]"
           >
             <Search className="h-4 w-4 stroke-[2.5]" />
             <span>Search Properties</span>

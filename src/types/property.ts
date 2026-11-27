@@ -32,6 +32,7 @@ export interface Property {
   posterName: string;
   isVerified: boolean;
   isFeatured?: boolean;
+  isAvailable?: boolean;
   possessionStatus: PossessionStatus;
   furnishingStatus: FurnishingStatus;
   images: string[];

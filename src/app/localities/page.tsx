@@ -4,12 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { TrendingUp, ArrowLeft, MapPin, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import mockLocalities from "@/mocks/localities.json";
+import { useAllLocalities } from "@/hooks/queries/useLocalities";
 
 export default function LocalitiesPage() {
   const [selectedCity, setSelectedCity] = useState("all");
+  const { data: localities = [] } = useAllLocalities();
 
-  const filtered = mockLocalities.filter((loc) => {
+  const filtered = localities.filter((loc) => {
     if (selectedCity !== "all" && loc.citySlug !== selectedCity) return false;
     return true;
   });
@@ -33,7 +34,7 @@ export default function LocalitiesPage() {
                 <TrendingUp className="h-4 w-4" />
                 <span>Price Trend Analytics</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Top Trending Localities in India
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -101,7 +102,7 @@ export default function LocalitiesPage() {
               <div className="pt-4 mt-4 border-t border-slate-100 flex items-baseline justify-between">
                 <div>
                   <span className="text-[10px] text-slate-400 block uppercase font-bold">Avg Rate</span>
-                  <span className="font-heading font-extrabold text-sm text-slate-900">
+                  <span className="font-heading font-bold text-sm text-slate-900">
                     ₹{loc.avgPricePerSqFt.toLocaleString("en-IN")}/sq.ft
                   </span>
                 </div>

@@ -24,7 +24,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatPriceRange } from "@/lib/format";
 import { useUiStore } from "@/store/useUiStore";
 import { PropertyFloorPlansAndPricing } from "@/components/property/PropertyFloorPlansAndPricing";
-import mockProjects from "@/mocks/projects.json";
+import { useQuery } from "@tanstack/react-query";
+import { projectService } from "@/services/project.service";
 import { ArrowUp } from "lucide-react";
 
 interface ProjectDetailPageProps {
@@ -35,7 +36,18 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const resolvedParams = use(params);
   const { openContactModal } = useUiStore();
 
-  const project = mockProjects.find((p) => p.id === resolvedParams.id);
+  const { data: project, isLoading } = useQuery({
+    queryKey: ["projects", "detail", resolvedParams.id],
+    queryFn: () => projectService.getProjectById(resolvedParams.id),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50/60 flex items-center justify-center text-sm text-slate-500">
+        Loading project details...
+      </div>
+    );
+  }
 
   if (!project) {
     notFound();
@@ -97,7 +109,7 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
                       </Badge>
                     )}
                   </div>
-                  <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-white">
+                  <h1 className="text-2xl sm:text-4xl font-heading font-bold text-white">
                     {project.name}
                   </h1>
                   <p className="text-xs sm:text-sm text-white/90 flex items-center gap-1.5 mt-1">
@@ -120,21 +132,21 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
 
             {/* Key Specifications Grid */}
             <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
-              <h2 className="font-heading font-extrabold text-lg text-slate-900 border-b border-slate-100 pb-3">
+              <h2 className="font-heading font-bold text-lg text-slate-900 border-b border-slate-100 pb-3">
                 Project Highlights & Specs
               </h2>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[11px] font-bold text-slate-500 uppercase block">Configurations</span>
-                  <span className="text-sm font-extrabold text-primary block mt-1">
+                  <span className="text-sm font-bold text-primary block mt-1">
                     {project.bhkConfigs.join(", ")}
                   </span>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[11px] font-bold text-slate-500 uppercase block">Possession</span>
-                  <span className="text-sm font-extrabold text-slate-900 block mt-1 flex items-center gap-1">
+                  <span className="text-sm font-bold text-slate-900 block mt-1 flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5 text-primary" />
                     {project.possessionDate}
                   </span>
@@ -142,7 +154,7 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[11px] font-bold text-slate-500 uppercase block">Open Area</span>
-                  <span className="text-sm font-extrabold text-emerald-600 block mt-1 flex items-center gap-1">
+                  <span className="text-sm font-bold text-emerald-600 block mt-1 flex items-center gap-1">
                     <TreePine className="h-3.5 w-3.5" />
                     {project.openAreaPercent}% Greenery
                   </span>
@@ -150,7 +162,7 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[11px] font-bold text-slate-500 uppercase block">Total Units</span>
-                  <span className="text-sm font-extrabold text-slate-900 block mt-1 flex items-center gap-1">
+                  <span className="text-sm font-bold text-slate-900 block mt-1 flex items-center gap-1">
                     <Layers className="h-3.5 w-3.5 text-primary" />
                     {project.totalUnits} Units
                   </span>
@@ -183,7 +195,7 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
 
             {/* Amenities Section */}
             <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
-              <h2 className="font-heading font-extrabold text-lg text-slate-900 border-b border-slate-100 pb-3">
+              <h2 className="font-heading font-bold text-lg text-slate-900 border-b border-slate-100 pb-3">
                 World-Class Amenities
               </h2>
 
@@ -214,7 +226,7 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
 
             {/* About the Builder */}
             <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-3">
-              <h2 className="font-heading font-extrabold text-lg text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+              <h2 className="font-heading font-bold text-lg text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
                 <Building className="h-5 w-5 text-primary" />
                 <span>About Developer: {project.builder.name}</span>
               </h2>
@@ -231,7 +243,7 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                   Inaugural Price Range
                 </span>
-                <div className="text-2xl sm:text-3xl font-heading font-extrabold text-primary mt-1">
+                <div className="text-2xl sm:text-3xl font-heading font-bold text-primary mt-1">
                   {formatPriceRange(project.minPrice, project.maxPrice)}
                 </div>
                 <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block mt-1">
@@ -249,7 +261,7 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
                       builderName: project.builder.name,
                     })
                   }
-                  className="w-full h-12 bg-primary hover:bg-primary-hover text-white font-extrabold text-sm rounded-xl gap-2 shadow-lg shadow-blue-500/20"
+                  className="w-full h-12 bg-primary hover:bg-primary-hover text-white font-bold text-sm rounded-xl gap-2 shadow-lg shadow-blue-500/20"
                 >
                   <Phone className="h-4 w-4" />
                   <span>Request Instant Callback</span>

@@ -6,17 +6,19 @@ import { ArrowLeft, Building2, Search, CheckCircle2 } from "lucide-react";
 import { ProjectCard } from "@/components/cards/ProjectCard";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
-import mockProjects from "@/mocks/projects.json";
-import mockCities from "@/mocks/cities.json";
+import { useNewLaunchProjects } from "@/hooks/queries/useProjects";
+import { usePopularCities } from "@/hooks/queries/useCities";
 
 export default function ProjectsPage() {
   const [selectedCity, setSelectedCity] = useState<string>("all");
   const [selectedBhk, setSelectedBhk] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const { data: projects = [] } = useNewLaunchProjects();
+  const { data: cities = [] } = usePopularCities();
 
   const cityOptions = [
     { label: "All Metros", value: "all" },
-    ...mockCities.map((c) => ({ label: c.name, value: c.slug })),
+    ...cities.map((c) => ({ label: c.name, value: c.slug })),
   ];
 
   const bhkOptions = [
@@ -26,7 +28,7 @@ export default function ProjectsPage() {
     { label: "4 BHK", value: "4 BHK" },
   ];
 
-  const filteredProjects = mockProjects.filter((p) => {
+  const filteredProjects = projects.filter((p) => {
     if (selectedCity !== "all" && !p.city.toLowerCase().includes(selectedCity.toLowerCase())) {
       return false;
     }
@@ -63,7 +65,7 @@ export default function ProjectsPage() {
                 <Building2 className="h-3.5 w-3.5" />
                 <span>Tier-1 Developer Enclaves</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 New Launch & Pre-Launch Developments
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">

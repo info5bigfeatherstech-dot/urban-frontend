@@ -17,7 +17,7 @@ export function AdvisoryBannerSection() {
             <span className="inline-block text-xs font-bold uppercase tracking-widest text-accent bg-white/10 px-3 py-1 rounded-full border border-white/10">
               UrbanNest Concierge
             </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-heading font-extrabold tracking-tight text-white">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-heading font-bold tracking-tight text-white">
               Need Help Finding the Right Property?
             </h2>
             <p className="text-sm sm:text-base text-white/75 leading-relaxed">

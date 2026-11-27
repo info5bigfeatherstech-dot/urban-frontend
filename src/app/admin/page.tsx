@@ -44,7 +44,7 @@ import { formatPrice } from "@/lib/format";
 
 interface PropertyFormState {
   title: string;
-  listingType: "buy" | "rent";
+  listingType: "buy" | "rent" | "pg";
   propertyType: string;
   price: string;
   bhk: string;
@@ -62,6 +62,7 @@ interface PropertyFormState {
   videos: string[];
   isVerified: boolean;
   isFeatured: boolean;
+  isAvailable: boolean;
 }
 
 interface PendingMediaItem {
@@ -118,16 +119,18 @@ const EMPTY_FORM: PropertyFormState = {
   videos: [],
   isVerified: false,
   isFeatured: false,
+  isAvailable: true,
 };
 
 const LISTING_TYPE_OPTIONS = [
   { label: "For Sale (Buy)", value: "buy" },
   { label: "For Rent", value: "rent" },
+  { label: "PG / Co-living", value: "pg" },
 ];
 
 interface PropertyTableRowProps {
   property: Property;
-  onToggleFlag: (p: Property, field: "isVerified" | "isFeatured") => void;
+  onToggleFlag: (p: Property, field: "isVerified" | "isFeatured" | "isAvailable") => void;
   onEdit: (p: Property) => void;
   onDelete: (p: Property) => void;
 }
@@ -160,17 +163,17 @@ const PropertyTableRow = React.memo(function PropertyTableRow({
         </div>
       </td>
       <td className="py-3.5 px-4">
-        <div className="font-bold text-slate-900 line-clamp-1">{p.title}</div>
+        <div className="font-medium text-slate-800 line-clamp-1">{p.title}</div>
         <div className="text-xs text-slate-500">
           {p.bhk} BHK • {p.areaSqFt} sq.ft • {p.locality}
         </div>
       </td>
       <td className="py-3.5 px-4">
-        <div className="font-semibold text-slate-800">{p.state}</div>
+        <div className="font-medium text-slate-800">{p.state}</div>
         <div className="text-xs text-slate-500">{p.city}</div>
       </td>
       <td className="py-3.5 px-4 whitespace-nowrap">
-        <span className="text-xs font-semibold text-slate-700">
+        <span className="text-xs font-medium text-slate-700">
           {p.propertyType || "Apartment / Flat"}
         </span>
       </td>
@@ -182,7 +185,7 @@ const PropertyTableRow = React.memo(function PropertyTableRow({
           {p.listingType}
         </Badge>
       </td>
-      <td className="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
+      <td className="py-3.5 px-4 font-semibold text-slate-800 whitespace-nowrap">
         {formatPrice(p.price, { isRent: p.listingType === "rent" })}
       </td>
       <td className="py-3.5 px-4">
@@ -210,6 +213,17 @@ const PropertyTableRow = React.memo(function PropertyTableRow({
           >
             <Star className="h-3 w-3" />
             <span>Featured</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleFlag(p, "isAvailable")}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+              p.isAvailable !== false
+                ? "bg-blue-50 text-primary border-blue-200"
+                : "bg-red-50 text-red-700 border-red-200"
+            }`}
+          >
+            <span>{p.isAvailable !== false ? "Available" : "Not Available"}</span>
           </button>
         </div>
       </td>
@@ -332,7 +346,8 @@ export default function AdminDashboardPage() {
       setEditingId(p.id);
       setForm({
         title: p.title,
-        listingType: p.listingType === "rent" ? "rent" : "buy",
+        listingType:
+          p.listingType === "rent" ? "rent" : p.listingType === "pg" ? "pg" : "buy",
         propertyType: p.propertyType,
         price: String(p.price),
         bhk: String(p.bhk),
@@ -350,6 +365,7 @@ export default function AdminDashboardPage() {
         videos: Array.isArray(p.videos) ? p.videos : [],
         isVerified: p.isVerified,
         isFeatured: Boolean(p.isFeatured),
+        isAvailable: p.isAvailable !== false,
       });
       setFormError("");
       setModalOpen(true);
@@ -414,6 +430,7 @@ export default function AdminDashboardPage() {
         videos: [...form.videos, ...uploadedVideoUrls],
         isVerified: form.isVerified,
         isFeatured: form.isFeatured,
+        isAvailable: form.isAvailable,
       };
 
       if (editingId) {
@@ -439,8 +456,9 @@ export default function AdminDashboardPage() {
   };
 
   const handleToggleFlag = useCallback(
-    async (p: Property, field: "isVerified" | "isFeatured") => {
-      const nextValue = !p[field];
+    async (p: Property, field: "isVerified" | "isFeatured" | "isAvailable") => {
+      const currentValue = field === "isAvailable" ? p.isAvailable !== false : Boolean(p[field]);
+      const nextValue = !currentValue;
       try {
         await updateMutation.mutateAsync({
           id: p.id,
@@ -451,9 +469,14 @@ export default function AdminDashboardPage() {
             nextValue ? "Marked as Verified" : "Verification removed",
             p.title
           );
-        } else {
+        } else if (field === "isFeatured") {
           toast.success(
             nextValue ? "Added to Featured on Home" : "Removed from Featured",
+            p.title
+          );
+        } else {
+          toast.success(
+            nextValue ? "Marked as Available" : "Marked as Not Available",
             p.title
           );
         }
@@ -604,23 +627,21 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    const isVideoFile = (f: File) =>
-      f.type.startsWith("video/") || /\.(mp4|webm|mov|avi|mkv)$/i.test(f.name);
-
-    const videoFiles = files.filter(isVideoFile);
-    const imageFiles = files.filter((f) => !isVideoFile(f));
-
-    if (imageFiles.length > 0) {
-      queueImageFiles(imageFiles);
+    const invalidFile = files.find((f) => !f.type.startsWith("image/"));
+    if (invalidFile) {
+      const msg = `"${invalidFile.name}" is not a valid image file. Please select images only (use Select Video for videos).`;
+      console.error(`[Invalid Image File] ${msg}`);
+      setFormError(msg);
+      toast.error("Invalid file type", msg);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
     }
 
-    if (videoFiles.length > 0) {
-      await queueVideoFiles(videoFiles);
-    }
+    queueImageFiles(files);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -630,6 +651,19 @@ export default function AdminDashboardPage() {
   const handleVideoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+
+    const invalidFile = files.find(
+      (f) => !f.type.startsWith("video/") && !/\.(mp4|webm|mov|avi|mkv)$/i.test(f.name)
+    );
+    if (invalidFile) {
+      const msg = `"${invalidFile.name}" is not a valid video file. Please select video files only.`;
+      console.error(`[Invalid Video File] ${msg}`);
+      setFormError(msg);
+      toast.error("Invalid file type", msg);
+      if (videoInputRef.current) videoInputRef.current.value = "";
+      return;
+    }
+
     await queueVideoFiles(files);
     if (videoInputRef.current) {
       videoInputRef.current.value = "";
@@ -653,20 +687,20 @@ export default function AdminDashboardPage() {
       {/* Stats Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
-            <span className="text-xs font-semibold text-slate-500">Total Listings</span>
-            <p className="text-2xl font-heading font-extrabold text-slate-900 mt-1">{stats.total}</p>
+            <span className="text-xs font-medium text-slate-500">Total Listings</span>
+            <p className="text-2xl font-heading font-bold text-slate-800 mt-1">{stats.total}</p>
           </div>
           <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
-            <span className="text-xs font-semibold text-slate-500">For Sale</span>
-            <p className="text-2xl font-heading font-extrabold text-primary mt-1">{stats.buy}</p>
+            <span className="text-xs font-medium text-slate-500">For Sale</span>
+            <p className="text-2xl font-heading font-bold text-primary mt-1">{stats.buy}</p>
           </div>
           <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
-            <span className="text-xs font-semibold text-slate-500">For Rent</span>
-            <p className="text-2xl font-heading font-extrabold text-emerald-600 mt-1">{stats.rent}</p>
+            <span className="text-xs font-medium text-slate-500">For Rent</span>
+            <p className="text-2xl font-heading font-bold text-emerald-600 mt-1">{stats.rent}</p>
           </div>
           <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
-            <span className="text-xs font-semibold text-slate-500">Featured</span>
-            <p className="text-2xl font-heading font-extrabold text-amber-600 mt-1">{stats.featured}</p>
+            <span className="text-xs font-medium text-slate-500">Featured</span>
+            <p className="text-2xl font-heading font-bold text-amber-600 mt-1">{stats.featured}</p>
           </div>
         </div>
 
@@ -752,7 +786,7 @@ export default function AdminDashboardPage() {
       >
         <DialogContent className="sm:max-w-[660px]">
           <DialogHeader className="border-b border-slate-100 pb-3">
-            <DialogTitle className="text-lg font-heading font-extrabold text-slate-900">
+            <DialogTitle className="text-lg font-heading font-bold text-slate-800">
               {editingId ? "Edit Property Details" : "Add New Property"}
             </DialogTitle>
           </DialogHeader>
@@ -896,7 +930,7 @@ export default function AdminDashboardPage() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*,video/*"
+                      accept="image/*"
                       multiple
                       onChange={handleImageFileChange}
                       disabled={savingMedia}
@@ -1100,7 +1134,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Status Toggles */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
                 <div>
                   <span className="text-xs font-bold text-slate-900 block">
@@ -1152,6 +1186,32 @@ export default function AdminDashboardPage() {
                   />
                 </button>
               </div>
+
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+                <div>
+                  <span className="text-xs font-bold text-slate-900 block">
+                    Available Property
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Show as available
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={form.isAvailable}
+                  onClick={() => setForm({ ...form, isAvailable: !form.isAvailable })}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+                    form.isAvailable ? "bg-primary" : "bg-red-400"
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                      form.isAvailable ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -1197,7 +1257,7 @@ export default function AdminDashboardPage() {
       >
         <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle className="text-lg font-heading font-extrabold text-slate-900">
+            <DialogTitle className="text-lg font-heading font-bold text-slate-800">
               Delete Property?
             </DialogTitle>
           </DialogHeader>

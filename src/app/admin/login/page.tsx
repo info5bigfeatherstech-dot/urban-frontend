@@ -49,7 +49,7 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-floating space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
           <BrandLogo />
-          <h1 className="text-2xl font-heading font-extrabold text-slate-900 pt-2">
+          <h1 className="text-2xl font-heading font-bold text-slate-900 pt-2">
             Admin Panel Login
           </h1>
           <p className="text-xs text-slate-500">

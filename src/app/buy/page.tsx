@@ -61,7 +61,7 @@ function BuyPageContent() {
   const maxBudgetParam = searchParams.get("maxBudget") || "";
   const statusParam = searchParams.get("status") || "";
 
-  const [listingType, setListingType] = useState<"all" | "buy" | "rent">("buy");
+  const [listingType, setListingType] = useState<"all" | "buy" | "rent" | "pg">("buy");
   const [selectedState, setSelectedState] = useState(stateParam);
   const [bhk, setBhk] = useState(bhkParam);
   const [propertyType, setPropertyType] = useState(typeParam || "all");
@@ -109,8 +109,14 @@ function BuyPageContent() {
     [statesList]
   );
 
-  const minOptions = listingType === "rent" ? RENT_BUDGET_MIN_OPTIONS : BUY_BUDGET_MIN_OPTIONS;
-  const maxOptions = listingType === "rent" ? RENT_BUDGET_MAX_OPTIONS : BUY_BUDGET_MAX_OPTIONS;
+  const minOptions =
+    listingType === "rent" || listingType === "pg"
+      ? RENT_BUDGET_MIN_OPTIONS
+      : BUY_BUDGET_MIN_OPTIONS;
+  const maxOptions =
+    listingType === "rent" || listingType === "pg"
+      ? RENT_BUDGET_MAX_OPTIONS
+      : BUY_BUDGET_MAX_OPTIONS;
 
   const toggleQuickFilter = (item: string) => {
     setQuickFilters((prev) =>
@@ -174,7 +180,7 @@ function BuyPageContent() {
                 <Home className="h-4 w-4" />
                 <span>Verified Residential Properties</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 {activeHeading}
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -216,7 +222,7 @@ function BuyPageContent() {
             )}
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2 font-heading font-extrabold text-sm text-slate-900">
+              <div className="flex items-center gap-2 font-heading font-bold text-sm text-slate-900">
                 <SlidersHorizontal className="h-4 w-4 text-primary" />
                 <span>Filters</span>
               </div>
@@ -251,8 +257,8 @@ function BuyPageContent() {
               <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Listing Type
               </label>
-              <div className="grid grid-cols-3 gap-1.5">
-                {(["buy", "rent", "all"] as const).map((mode) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                {(["buy", "rent", "pg", "all"] as const).map((mode) => (
                   <button
                     key={mode}
                     type="button"
@@ -262,13 +268,19 @@ function BuyPageContent() {
                       setMaxBudget(null);
                     }}
                     className={cn(
-                      "py-2 rounded-lg text-xs font-semibold border transition-colors capitalize",
+                      "py-2 rounded-lg text-xs font-semibold border transition-colors",
                       listingType === mode
                         ? "bg-primary text-white border-primary"
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-white"
                     )}
                   >
-                    {mode === "buy" ? "Buy" : mode === "rent" ? "Rent" : "All"}
+                    {mode === "buy"
+                      ? "Buy"
+                      : mode === "rent"
+                      ? "Rent"
+                      : mode === "pg"
+                      ? "PG"
+                      : "All"}
                   </button>
                 ))}
               </div>

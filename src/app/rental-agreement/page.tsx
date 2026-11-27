@@ -32,7 +32,7 @@ export default function RentalAgreementPage() {
                 <FileCheck className="h-4 w-4" />
                 <span>Legally Binding Digital Agreements</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Online Rental Agreement & e-Stamping
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -87,7 +87,7 @@ export default function RentalAgreementPage() {
               <div className="h-14 w-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
-              <h3 className="text-xl font-heading font-extrabold text-slate-900">
+              <h3 className="text-xl font-heading font-bold text-slate-900">
                 Draft Generated Successfully!
               </h3>
               <p className="text-xs text-slate-600 max-w-md mx-auto">
@@ -99,7 +99,7 @@ export default function RentalAgreementPage() {
             </div>
           ) : step === 1 ? (
             <div className="space-y-4">
-              <h3 className="font-heading font-extrabold text-base text-slate-900 border-b border-slate-100 pb-3">
+              <h3 className="font-heading font-bold text-base text-slate-900 border-b border-slate-100 pb-3">
                 Step 1: Tenancy Terms & Financials
               </h3>
 
@@ -149,7 +149,7 @@ export default function RentalAgreementPage() {
             </div>
           ) : step === 2 ? (
             <div className="space-y-4">
-              <h3 className="font-heading font-extrabold text-base text-slate-900 border-b border-slate-100 pb-3">
+              <h3 className="font-heading font-bold text-base text-slate-900 border-b border-slate-100 pb-3">
                 Step 2: Owner & Tenant Particulars
               </h3>
 
@@ -193,7 +193,7 @@ export default function RentalAgreementPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <h3 className="font-heading font-extrabold text-base text-slate-900 border-b border-slate-100 pb-3">
+              <h3 className="font-heading font-bold text-base text-slate-900 border-b border-slate-100 pb-3">
                 Step 3: State e-Stamp & Verification
               </h3>
 
@@ -206,7 +206,7 @@ export default function RentalAgreementPage() {
                   <span className="font-medium text-slate-700">Govt e-Stamp Paper (SHCIL):</span>
                   <span className="font-bold text-slate-900">₹200</span>
                 </div>
-                <div className="flex items-center justify-between text-xs border-t border-blue-200 pt-2 font-extrabold text-primary">
+                <div className="flex items-center justify-between text-xs border-t border-blue-200 pt-2 font-bold text-primary">
                   <span>Total Payable:</span>
                   <span className="text-sm">₹699 All Inclusive</span>
                 </div>

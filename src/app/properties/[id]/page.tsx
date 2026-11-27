@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use, useState } from "react";
+import React, { use, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,6 +21,8 @@ import {
   Sparkles,
   Share2,
   Camera,
+  Play,
+  Video,
   Waves,
   Dumbbell,
   Zap,
@@ -37,6 +39,7 @@ import { PriceTag } from "@/components/common/PriceTag";
 import { formatArea } from "@/lib/format";
 import { useUiStore } from "@/store/useUiStore";
 import { PropertyFloorPlansAndPricing } from "@/components/property/PropertyFloorPlansAndPricing";
+import { CustomVideoPlayer } from "@/components/property/CustomVideoPlayer";
 import { PropertyCard } from "@/components/cards/PropertyCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProperties, usePropertyById } from "@/hooks/queries/useProperties";
@@ -53,9 +56,33 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
   const { data: property, isLoading } = usePropertyById(resolvedParams.id);
   const { data: allProperties = [] } = useProperties({ listingType: "buy" });
 
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [showPhotoLightbox, setShowPhotoLightbox] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [lightboxDragX, setLightboxDragX] = useState(0);
+  const [isDraggingLightbox, setIsDraggingLightbox] = useState(false);
+  const lightboxTouchStartX = useRef<number | null>(null);
+  const galleryTouchStartX = useRef<number | null>(null);
+
+  const totalMediaCount =
+    (property?.images?.length ? property.images.length : 1) +
+    (Array.isArray(property?.videos) ? property.videos.filter(Boolean).length : 0);
+
+  useEffect(() => {
+    if (!showPhotoLightbox) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowPhotoLightbox(false);
+      if (e.key === "ArrowRight") {
+        setActiveMediaIndex((prev) => (prev + 1) % Math.max(1, totalMediaCount));
+      }
+      if (e.key === "ArrowLeft") {
+        const len = Math.max(1, totalMediaCount);
+        setActiveMediaIndex((prev) => (prev - 1 + len) % len);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showPhotoLightbox, totalMediaCount]);
 
   if (isLoading) {
     return (
@@ -73,6 +100,12 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
   const images = property.images && property.images.length > 0
     ? property.images
     : ["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800"];
+  const videos = Array.isArray(property.videos) ? property.videos.filter(Boolean) : [];
+  const mediaItems = [
+    ...images.map((src) => ({ type: "image" as const, src })),
+    ...videos.map((src) => ({ type: "video" as const, src })),
+  ];
+  const activeMedia = mediaItems[activeMediaIndex] || mediaItems[0];
 
   // Similar properties from same city or other ready-to-move homes
   const similarProperties = allProperties
@@ -136,81 +169,166 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
           <div className="lg:col-span-2 space-y-8">
             {/* Gallery Box with Interactive Thumbnails */}
             <div className="rounded-3xl overflow-hidden border border-slate-200 bg-white shadow-sm">
-              <div className="relative aspect-[16/9] w-full bg-slate-900 group">
-                <Image
-                  src={images[activeImageIndex]}
-                  alt={property.title}
-                  fill
-                  priority
-                  className="object-cover transition-opacity duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
+              <div
+                className="relative aspect-[16/9] w-full bg-slate-900 group touch-pan-y select-none"
+                onTouchStart={(e) => {
+                  if (mediaItems.length <= 1) return;
+                  galleryTouchStartX.current = e.touches[0].clientX;
+                }}
+                onTouchEnd={(e) => {
+                  if (galleryTouchStartX.current === null || mediaItems.length <= 1) return;
+                  const delta = e.changedTouches[0].clientX - galleryTouchStartX.current;
+                  galleryTouchStartX.current = null;
+                  if (delta < -45) {
+                    setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length);
+                  } else if (delta > 45) {
+                    setActiveMediaIndex((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
+                  }
+                }}
+              >
+                {mediaItems.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous media"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveMediaIndex((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
+                      }}
+                      className="flex absolute left-3 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-black/55 hover:bg-black/80 text-white items-center justify-center transition-opacity"
+                    >
+                      <ChevronLeft className="h-5 w-5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next media"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length);
+                      }}
+                      className="flex absolute right-3 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-black/55 hover:bg-black/80 text-white items-center justify-center transition-opacity"
+                    >
+                      <ChevronRight className="h-5 w-5" />
+                    </button>
+                  </>
+                )}
+                {activeMedia.type === "video" ? (
+                  <CustomVideoPlayer key={activeMedia.src} src={activeMedia.src} />
+                ) : (
+                  <>
+                    <Image
+                      src={activeMedia.src}
+                      alt={property.title}
+                      fill
+                      priority
+                      className="object-cover transition-opacity duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
 
-                {/* Top Badges */}
-                <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2 z-10">
-                  {property.isVerified && (
-                    <Badge variant="success" className="shadow-md flex items-center gap-1 font-bold text-xs py-1">
-                      <CheckCircle className="h-3.5 w-3.5" />
-                      <span>Verified Title</span>
-                    </Badge>
-                  )}
-                  <Badge variant="secondary" className="shadow-md bg-white/95 text-slate-900 font-bold text-xs py-1">
-                    Posted by {property.postedBy}
-                  </Badge>
-                  <Badge className="shadow-md bg-primary text-white font-bold text-xs py-1">
-                    Ready to Move
-                  </Badge>
-                </div>
+                    {/* Top Badges */}
+                    <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2 z-10">
+                      {property.isVerified && (
+                        <Badge variant="success" className="shadow-md flex items-center gap-1 font-bold text-xs py-1">
+                          <CheckCircle className="h-3.5 w-3.5" />
+                          <span>Verified Title</span>
+                        </Badge>
+                      )}
+                      <Badge variant="secondary" className="shadow-md bg-white/95 text-slate-900 font-bold text-xs py-1">
+                        Posted by {property.postedBy}
+                      </Badge>
+                    </div>
 
-                {/* View Photos Button */}
-                <button
-                  type="button"
-                  onClick={() => setShowPhotoLightbox(true)}
-                  className="absolute right-4 bottom-4 z-10 bg-white/95 hover:bg-white text-slate-900 font-bold text-xs px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 transition-transform hover:scale-105 active:scale-95"
-                >
-                  <Camera className="h-4 w-4 text-primary" />
-                  <span>View All Photos ({images.length})</span>
-                </button>
+                    {/* View All Media Button */}
+                    <button
+                      type="button"
+                      onClick={() => setShowPhotoLightbox(true)}
+                      className="absolute right-4 bottom-4 z-10 bg-white/95 hover:bg-white text-slate-900 font-bold text-xs px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 transition-transform hover:scale-105 active:scale-95"
+                    >
+                      <Camera className="h-4 w-4 text-primary" />
+                      <span>View All ({mediaItems.length})</span>
+                    </button>
 
-                {/* Overlay Title */}
-                <div className="absolute left-4 bottom-4 right-36 text-white pointer-events-none">
-                  <h1 className="text-lg sm:text-2xl lg:text-3xl font-heading font-extrabold text-white drop-shadow-sm leading-tight">
-                    {property.title}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-white/90 flex items-center gap-1.5 mt-1 font-medium">
-                    <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span>{property.locality}, {property.city}</span>
-                  </p>
-                </div>
+                    {/* Overlay Title */}
+                    <div className="absolute left-4 bottom-4 right-36 text-white pointer-events-none">
+                      <h1 className="text-lg sm:text-2xl lg:text-3xl font-heading font-bold text-white drop-shadow-sm leading-tight">
+                        {property.title}
+                      </h1>
+                      <p className="text-xs sm:text-sm text-white/90 flex items-center gap-1.5 mt-1 font-medium">
+                        <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <span>{property.locality}, {property.city}</span>
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Clickable Thumbnail Strip */}
-              {images.length > 1 && (
+              {mediaItems.length > 1 && (
                 <div className="flex items-center gap-3 p-3 bg-slate-100/80 border-t border-slate-200/60 overflow-x-auto hide-scrollbar">
-                  {images.map((img, idx) => (
+                  {mediaItems.map((item, idx) => (
                     <button
-                      key={idx}
+                      key={`${item.type}-${idx}`}
                       type="button"
-                      onClick={() => setActiveImageIndex(idx)}
+                      onClick={() => setActiveMediaIndex(idx)}
                       className={cn(
-                        "relative h-16 w-24 shrink-0 rounded-xl overflow-hidden border-2 transition-all cursor-pointer",
-                        activeImageIndex === idx
+                        "relative h-16 w-24 shrink-0 rounded-xl overflow-hidden border-2 transition-all cursor-pointer bg-slate-900",
+                        activeMediaIndex === idx
                           ? "border-primary ring-2 ring-primary/30 scale-102 shadow-sm"
                           : "border-transparent opacity-70 hover:opacity-100"
                       )}
                     >
-                      <Image src={img} alt={`Thumbnail ${idx + 1}`} fill className="object-cover" />
+                      {item.type === "video" ? (
+                        <>
+                          <video
+                            src={item.src}
+                            muted
+                            preload="metadata"
+                            className="h-full w-full object-cover opacity-80"
+                          />
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                            <span className="h-7 w-7 rounded-full bg-white/90 text-primary flex items-center justify-center shadow">
+                              <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+                            </span>
+                          </span>
+                        </>
+                      ) : (
+                        <Image src={item.src} alt={`Thumbnail ${idx + 1}`} fill className="object-cover" />
+                      )}
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
+            {/* Property Video Tour Section */}
+            {videos.length > 0 && (
+              <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Video className="h-5 w-5 text-primary" />
+                    <h2 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
+                      Property Video Tour ({videos.length})
+                    </h2>
+                  </div>
+                </div>
+                <div className={cn("grid gap-4", videos.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1")}>
+                  {videos.map((vidUrl, idx) => (
+                    <div
+                      key={`${vidUrl}-${idx}`}
+                      className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 aspect-video"
+                    >
+                      <CustomVideoPlayer src={vidUrl} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Key Specs Card */}
             <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
-                  <h2 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900">
+                  <h2 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
                     Property Snapshot
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -230,7 +348,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Bedrooms</span>
-                    <span className="text-sm font-extrabold text-slate-900">{property.bhk} BHK</span>
+                    <span className="text-sm font-bold text-slate-900">{property.bhk} BHK</span>
                   </div>
                 </div>
 
@@ -240,7 +358,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Bathrooms</span>
-                    <span className="text-sm font-extrabold text-slate-900">{property.baths} Baths</span>
+                    <span className="text-sm font-bold text-slate-900">{property.baths} Baths</span>
                   </div>
                 </div>
 
@@ -250,7 +368,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Super Built-up</span>
-                    <span className="text-sm font-extrabold text-slate-900">{formatArea(property.areaSqFt)}</span>
+                    <span className="text-sm font-bold text-slate-900">{formatArea(property.areaSqFt)}</span>
                   </div>
                 </div>
 
@@ -260,7 +378,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Possession</span>
-                    <span className="text-sm font-extrabold text-slate-900">{property.possessionStatus}</span>
+                    <span className="text-sm font-bold text-slate-900">{property.possessionStatus}</span>
                   </div>
                 </div>
               </div>
@@ -269,30 +387,30 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-4 gap-x-6 pt-4 border-t border-slate-100 text-xs">
                 <div>
                   <span className="text-slate-500 block font-medium">Floor Position</span>
-                  <span className="font-extrabold text-slate-800 text-sm">{property.floor}</span>
+                  <span className="font-bold text-slate-800 text-sm">{property.floor}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block font-medium">Main Facing</span>
-                  <span className="font-extrabold text-slate-800 text-sm flex items-center gap-1 mt-0.5">
+                  <span className="font-bold text-slate-800 text-sm flex items-center gap-1 mt-0.5">
                     <Compass className="h-3.5 w-3.5 text-primary" />
                     <span>{property.facing}</span>
                   </span>
                 </div>
                 <div>
                   <span className="text-slate-500 block font-medium">Furnishing Status</span>
-                  <span className="font-extrabold text-slate-800 text-sm">{property.furnishingStatus}</span>
+                  <span className="font-bold text-slate-800 text-sm">{property.furnishingStatus}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block font-medium">Property Type</span>
-                  <span className="font-extrabold text-slate-800 text-sm">{property.propertyType}</span>
+                  <span className="font-bold text-slate-800 text-sm">{property.propertyType}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block font-medium">Ownership Type</span>
-                  <span className="font-extrabold text-slate-800 text-sm">Freehold Title</span>
+                  <span className="font-bold text-slate-800 text-sm">Freehold Title</span>
                 </div>
                 <div>
                   <span className="text-slate-500 block font-medium">Age of Construction</span>
-                  <span className="font-extrabold text-slate-800 text-sm">Brand New (0-1 Year)</span>
+                  <span className="font-bold text-slate-800 text-sm">Brand New (0-1 Year)</span>
                 </div>
               </div>
             </div>
@@ -310,7 +428,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
             {/* Society & Lifestyle Amenities */}
             <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
               <div className="border-b border-slate-100 pb-3">
-                <h3 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900">
+                <h3 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
                   Society & Lifestyle Amenities
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -358,7 +476,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
             <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-5">
               <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
                 <div>
-                  <h3 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900">
+                  <h3 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
                     Locality & Travel Distance
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -377,17 +495,17 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Transit</span>
-                  <span className="text-xs font-extrabold text-slate-900 mt-1 block">Metro Station</span>
+                  <span className="text-xs font-bold text-slate-900 mt-1 block">Metro Station</span>
                   <span className="text-xs font-bold text-primary">500 m (5 mins walk)</span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Education</span>
-                  <span className="text-xs font-extrabold text-slate-900 mt-1 block">Top Schools</span>
+                  <span className="text-xs font-bold text-slate-900 mt-1 block">Top Schools</span>
                   <span className="text-xs font-bold text-primary">350 m away</span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Healthcare</span>
-                  <span className="text-xs font-extrabold text-slate-900 mt-1 block">Multi-Speciality Hospital</span>
+                  <span className="text-xs font-bold text-slate-900 mt-1 block">Multi-Speciality Hospital</span>
                   <span className="text-xs font-bold text-primary">1.2 km (4 mins drive)</span>
                 </div>
               </div>
@@ -396,12 +514,12 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
             {/* Poster Info Box */}
             <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-blue-50 text-primary border border-blue-100 font-extrabold text-lg">
+                <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-blue-50 text-primary border border-blue-100 font-bold text-lg">
                   <User className="h-6 w-6" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-base font-extrabold text-slate-900">{property.posterName}</span>
+                    <span className="text-base font-bold text-slate-900">{property.posterName}</span>
                     <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                       {property.postedBy}
                     </span>
@@ -419,7 +537,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
                       builderName: property.posterName,
                     })
                   }
-                  className="flex-1 sm:flex-initial bg-primary hover:bg-primary-hover text-white font-extrabold text-xs h-10 px-5 rounded-xl gap-2 shadow-sm"
+                  className="flex-1 sm:flex-initial bg-primary hover:bg-primary-hover text-white font-bold text-xs h-10 px-5 rounded-xl gap-2 shadow-sm"
                 >
                   <Phone className="h-4 w-4" />
                   <span>Contact {property.postedBy}</span>
@@ -440,7 +558,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
                 </div>
                 <div className="mt-2 text-xs font-semibold text-slate-500 flex items-center justify-between">
                   <span>Price per sq.ft:</span>
-                  <span className="font-extrabold text-slate-800">
+                  <span className="font-bold text-slate-800">
                     ₹{property.pricePerSqFt.toLocaleString("en-IN")}/sq.ft
                   </span>
                 </div>
@@ -450,7 +568,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-500 font-medium">Estimated EMI:</span>
-                  <span className="font-extrabold text-primary">
+                  <span className="font-bold text-primary">
                     ₹{Math.round((property.price * 0.08) / 12).toLocaleString("en-IN")}/mo*
                   </span>
                 </div>
@@ -464,36 +582,44 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
 
               {/* CTA Buttons */}
               <div className="pt-2 space-y-3">
-                <Button
-                  size="lg"
-                  onClick={() =>
-                    openContactModal({
-                      id: property.id,
-                      name: property.title,
-                      builderName: property.posterName,
-                    })
-                  }
-                  className="w-full h-12 bg-primary hover:bg-primary-hover text-white font-extrabold text-sm rounded-xl gap-2 shadow-lg shadow-blue-500/20"
-                >
-                  <Phone className="h-4 w-4" />
-                  <span>Get Contact Number</span>
-                </Button>
+                {property.isAvailable === false ? (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-xs font-semibold text-red-700 capitalize">
+                    This property is not available for inquiries or site visits.
+                  </div>
+                ) : (
+                  <>
+                    <Button
+                      size="lg"
+                      onClick={() =>
+                        openContactModal({
+                          id: property.id,
+                          name: property.title,
+                          builderName: property.posterName,
+                        })
+                      }
+                      className="w-full h-12 bg-primary hover:bg-primary-hover text-white font-bold text-sm rounded-xl gap-2 shadow-lg shadow-blue-500/20"
+                    >
+                      <Phone className="h-4 w-4" />
+                      <span>Get Contact Number</span>
+                    </Button>
 
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() =>
-                    openContactModal({
-                      id: property.id,
-                      name: `${property.title} - Site Visit`,
-                      builderName: property.posterName,
-                    })
-                  }
-                  className="w-full h-11 border-slate-200 font-bold text-xs rounded-xl hover:bg-slate-50 text-slate-700"
-                >
-                  <Calendar className="h-4 w-4 text-primary mr-1.5" />
-                  <span>Schedule Private Site Visit</span>
-                </Button>
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      onClick={() =>
+                        openContactModal({
+                          id: property.id,
+                          name: `${property.title} - Site Visit`,
+                          builderName: property.posterName,
+                        })
+                      }
+                      className="w-full h-11 border-slate-200 font-bold text-xs rounded-xl hover:bg-slate-50 text-slate-700"
+                    >
+                      <Calendar className="h-4 w-4 text-primary mr-1.5" />
+                      <span>Schedule Private Site Visit</span>
+                    </Button>
+                  </>
+                )}
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex items-center gap-2.5 text-xs text-slate-500">
@@ -509,7 +635,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
           <div className="mt-16 pt-10 border-t border-slate-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
-                <h3 className="font-heading font-extrabold text-xl sm:text-2xl text-slate-900">
+                <h3 className="font-heading font-bold text-xl sm:text-2xl text-slate-900">
                   Similar Ready to Move Properties
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -544,14 +670,14 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
         <ArrowUp className="h-5 w-5" />
       </button>
 
-      {/* Full Screen Photo Lightbox */}
+      {/* Full Screen Media Lightbox */}
       {showPhotoLightbox && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 sm:p-8">
           <div className="flex items-center justify-between text-white">
             <div>
               <h4 className="font-heading font-bold text-sm sm:text-base">{property.title}</h4>
               <p className="text-xs text-white/70">
-                Photo {activeImageIndex + 1} of {images.length}
+                {activeMedia.type === "video" ? "Video" : "Photo"} {activeMediaIndex + 1} of {mediaItems.length}
               </p>
             </div>
             <button
@@ -563,13 +689,35 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
             </button>
           </div>
 
-          <div className="relative flex-1 flex items-center justify-center my-4 min-h-0">
-            {images.length > 1 && (
+          <div
+            className="relative flex-1 flex items-center justify-center my-4 min-h-0 overflow-hidden touch-pan-y select-none"
+            onTouchStart={(e) => {
+              if (mediaItems.length <= 1) return;
+              lightboxTouchStartX.current = e.touches[0].clientX;
+              setIsDraggingLightbox(true);
+            }}
+            onTouchMove={(e) => {
+              if (!isDraggingLightbox || lightboxTouchStartX.current === null) return;
+              setLightboxDragX(e.touches[0].clientX - lightboxTouchStartX.current);
+            }}
+            onTouchEnd={() => {
+              if (!isDraggingLightbox) return;
+              if (lightboxDragX < -50 && mediaItems.length > 1) {
+                setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length);
+              } else if (lightboxDragX > 50 && mediaItems.length > 1) {
+                setActiveMediaIndex((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
+              }
+              lightboxTouchStartX.current = null;
+              setIsDraggingLightbox(false);
+              setLightboxDragX(0);
+            }}
+          >
+            {mediaItems.length > 1 && (
               <button
                 type="button"
-                aria-label="Previous photo"
+                aria-label="Previous media"
                 onClick={() =>
-                  setActiveImageIndex((prev) => (prev - 1 + images.length) % images.length)
+                  setActiveMediaIndex((prev) => (prev - 1 + mediaItems.length) % mediaItems.length)
                 }
                 className="absolute left-1 sm:left-4 z-10 h-11 w-11 rounded-full bg-white/20 hover:bg-white/35 text-white flex items-center justify-center transition-colors"
               >
@@ -577,21 +725,43 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
               </button>
             )}
 
-            <div className="relative aspect-[16/10] max-h-[70vh] w-full max-w-4xl mx-auto rounded-2xl overflow-hidden">
-              <Image
-                src={images[activeImageIndex]}
-                alt={property.title}
-                fill
-                className="object-contain"
-              />
+            <div className="w-full max-w-4xl mx-auto overflow-hidden rounded-2xl">
+              <div
+                className={cn(
+                  "flex",
+                  !isDraggingLightbox && "transition-transform duration-300 ease-out"
+                )}
+                style={{
+                  transform: `translateX(calc(-${activeMediaIndex * 100}% + ${lightboxDragX}px))`,
+                }}
+              >
+                {mediaItems.map((item, idx) => (
+                  <div
+                    key={`${item.type}-${item.src}-${idx}`}
+                    className="relative aspect-[16/10] max-h-[70vh] w-full shrink-0 bg-black flex items-center justify-center"
+                  >
+                    {item.type === "video" ? (
+                      <CustomVideoPlayer src={item.src} />
+                    ) : (
+                      <Image
+                        src={item.src}
+                        alt={`${property.title} photo ${idx + 1}`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 896px"
+                        className="object-contain pointer-events-none"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {images.length > 1 && (
+            {mediaItems.length > 1 && (
               <button
                 type="button"
-                aria-label="Next photo"
+                aria-label="Next media"
                 onClick={() =>
-                  setActiveImageIndex((prev) => (prev + 1) % images.length)
+                  setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length)
                 }
                 className="absolute right-1 sm:right-4 z-10 h-11 w-11 rounded-full bg-white/20 hover:bg-white/35 text-white flex items-center justify-center transition-colors"
               >
@@ -601,17 +771,33 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
           </div>
 
           <div className="flex items-center justify-center gap-3 overflow-x-auto py-2">
-            {images.map((img, idx) => (
+            {mediaItems.map((item, idx) => (
               <button
-                key={idx}
+                key={`${item.type}-thumb-${idx}`}
                 type="button"
-                onClick={() => setActiveImageIndex(idx)}
+                onClick={() => setActiveMediaIndex(idx)}
                 className={cn(
-                  "relative h-14 w-20 rounded-lg overflow-hidden border-2 transition-all",
-                  activeImageIndex === idx ? "border-primary scale-105" : "border-transparent opacity-60 hover:opacity-100"
+                  "relative h-14 w-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all bg-slate-900",
+                  activeMediaIndex === idx ? "border-primary scale-105" : "border-transparent opacity-60 hover:opacity-100"
                 )}
               >
-                <Image src={img} alt={`Thumb ${idx}`} fill className="object-cover" />
+                {item.type === "video" ? (
+                  <>
+                    <video
+                      src={item.src}
+                      muted
+                      preload="metadata"
+                      className="h-full w-full object-cover opacity-80"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                      <span className="h-6 w-6 rounded-full bg-white/90 text-primary flex items-center justify-center shadow">
+                        <Play className="h-3 w-3 fill-current ml-0.5" />
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <Image src={item.src} alt={`Thumb ${idx}`} fill className="object-cover" />
+                )}
               </button>
             ))}
           </div>

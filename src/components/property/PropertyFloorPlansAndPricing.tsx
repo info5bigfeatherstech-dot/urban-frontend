@@ -37,7 +37,7 @@ export function PropertyFloorPlansAndPricing({
 
   return (
     <div className="my-8 space-y-3">
-      <h2 className="font-heading font-extrabold text-xl text-slate-900 tracking-tight">
+      <h2 className="font-heading font-bold text-xl text-slate-900 tracking-tight">
         2, 3, 4 BHK {propertyType}
       </h2>
 
@@ -72,7 +72,7 @@ export function PropertyFloorPlansAndPricing({
                 </div>
               </div>
 
-              <div className="pt-3 mt-3 border-t border-slate-100 font-heading font-extrabold text-sm text-slate-900">
+              <div className="pt-3 mt-3 border-t border-slate-100 font-heading font-bold text-sm text-slate-900">
                 <span>{cfg.priceRange}</span>
               </div>
             </div>

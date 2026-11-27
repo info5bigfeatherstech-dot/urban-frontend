@@ -47,7 +47,7 @@ export default function HomeLoansPage() {
                 <Landmark className="h-4 w-4" />
                 <span>Instant Pre-Approval Network</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Home Loans Starting at 8.35%* p.a.
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -73,7 +73,7 @@ export default function HomeLoansPage() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-2">
                   <Calculator className="h-5 w-5 text-primary" />
-                  <h2 className="font-heading font-extrabold text-lg text-slate-900">
+                  <h2 className="font-heading font-bold text-lg text-slate-900">
                     Home Loan EMI Calculator
                   </h2>
                 </div>
@@ -86,7 +86,7 @@ export default function HomeLoansPage() {
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Loan Amount
                   </label>
-                  <span className="text-sm font-extrabold text-primary">
+                  <span className="text-sm font-bold text-primary">
                     ₹{(loanAmount / 100000).toFixed(1)} Lac (₹{loanAmount.toLocaleString("en-IN")})
                   </span>
                 </div>
@@ -111,7 +111,7 @@ export default function HomeLoansPage() {
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Interest Rate (% p.a.)
                   </label>
-                  <span className="text-sm font-extrabold text-primary">{interestRate}%</span>
+                  <span className="text-sm font-bold text-primary">{interestRate}%</span>
                 </div>
                 <input
                   type="range"
@@ -134,7 +134,7 @@ export default function HomeLoansPage() {
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Tenure (Years)
                   </label>
-                  <span className="text-sm font-extrabold text-primary">{tenureYears} Years</span>
+                  <span className="text-sm font-bold text-primary">{tenureYears} Years</span>
                 </div>
                 <input
                   type="range"
@@ -155,7 +155,7 @@ export default function HomeLoansPage() {
               <div className="p-6 rounded-2xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
                 <div className="p-2">
                   <span className="text-xs font-semibold text-slate-600 block">Monthly EMI</span>
-                  <span className="text-2xl font-heading font-extrabold text-primary block mt-1">
+                  <span className="text-2xl font-heading font-bold text-primary block mt-1">
                     ₹{emi.toLocaleString("en-IN")}
                   </span>
                 </div>
@@ -176,7 +176,7 @@ export default function HomeLoansPage() {
 
             {/* Bank Comparison Table */}
             <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
-              <h2 className="font-heading font-extrabold text-lg text-slate-900 border-b border-slate-100 pb-3">
+              <h2 className="font-heading font-bold text-lg text-slate-900 border-b border-slate-100 pb-3">
                 Top Bank Interest Rate Comparison
               </h2>
 
@@ -218,7 +218,7 @@ export default function HomeLoansPage() {
                 <span className="text-xs font-bold text-primary uppercase tracking-wider block">
                   Quick Pre-Approval
                 </span>
-                <h3 className="text-lg font-heading font-extrabold text-slate-900 mt-1">
+                <h3 className="text-lg font-heading font-bold text-slate-900 mt-1">
                   Check Your Eligibility
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -295,7 +295,7 @@ export default function HomeLoansPage() {
 
                   <Button
                     type="submit"
-                    className="w-full h-11 bg-primary hover:bg-primary-hover text-white font-extrabold text-xs rounded-xl shadow-md gap-2 mt-2"
+                    className="w-full h-11 bg-primary hover:bg-primary-hover text-white font-bold text-xs rounded-xl shadow-md gap-2 mt-2"
                   >
                     <Send className="h-4 w-4" />
                     <span>Apply for Pre-Approval</span>

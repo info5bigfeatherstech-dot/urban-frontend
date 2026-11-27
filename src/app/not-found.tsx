@@ -8,10 +8,10 @@ export default function NotFound() {
       <div className="h-16 w-16 rounded-2xl bg-blue-50 text-primary flex items-center justify-center mb-4 shadow-sm">
         <Home className="h-8 w-8" />
       </div>
-      <span className="text-xs font-extrabold uppercase tracking-widest text-primary mb-1">
+      <span className="text-xs font-bold uppercase tracking-widest text-primary mb-1">
         404 - Page Not Found
       </span>
-      <h1 className="text-3xl sm:text-5xl font-heading font-extrabold text-slate-900 tracking-tight mb-3">
+      <h1 className="text-3xl sm:text-5xl font-heading font-bold text-slate-900 tracking-tight mb-3">
         Looking for a home that moved?
       </h1>
       <p className="text-sm text-slate-600 max-w-md mx-auto mb-8">

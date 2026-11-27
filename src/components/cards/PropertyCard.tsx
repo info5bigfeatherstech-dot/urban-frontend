@@ -31,6 +31,7 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
   const images = property.images && property.images.length > 0
     ? property.images
     : ["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800"];
+  const isAvailable = property.isAvailable !== false;
 
   return (
     <div
@@ -72,6 +73,14 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
             By {property.postedBy}
           </Badge>
         </div>
+
+        {!isAvailable && (
+          <div className="absolute right-3 top-3 z-10 pointer-events-none">
+            <Badge variant="danger" className="shadow-sm text-[11px] font-semibold">
+              Not Available
+            </Badge>
+          </div>
+        )}
 
         {/* Photo Gallery Dots */}
         {images.length > 1 && (
@@ -136,6 +145,12 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
             <span className="truncate">{formatArea(property.areaSqFt)}</span>
           </div>
         </div>
+
+        {!isAvailable && (
+          <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700">
+            This property is not available
+          </div>
+        )}
 
         {/* Actions Footer */}
         <div className="mt-auto pt-3 border-t border-border flex items-center justify-between gap-2">

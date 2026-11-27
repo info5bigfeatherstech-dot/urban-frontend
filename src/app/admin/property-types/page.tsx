@@ -66,7 +66,7 @@ export default function AdminPropertyTypesPage() {
     >
       <div className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div>
-          <h2 className="font-heading font-extrabold text-lg text-slate-900">
+          <h2 className="font-heading font-bold text-lg text-slate-900">
             Add Property Type
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -156,7 +156,7 @@ export default function AdminPropertyTypesPage() {
       >
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-extrabold text-slate-900">
+            <DialogTitle className="text-lg font-bold text-slate-900">
               Delete Property Type?
             </DialogTitle>
           </DialogHeader>

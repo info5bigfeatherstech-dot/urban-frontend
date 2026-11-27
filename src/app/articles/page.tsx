@@ -6,9 +6,10 @@ import { Newspaper, ArrowLeft } from "lucide-react";
 import { ArticleCard } from "@/components/cards/ArticleCard";
 import { Button } from "@/components/ui/button";
 import { Article } from "@/types/content";
-import mockArticles from "@/mocks/articles.json";
+import { useLatestArticles } from "@/hooks/queries/useContent";
 
 export default function ArticlesPage() {
+  const { data: articles = [], isLoading } = useLatestArticles();
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20">
       {/* Header */}
@@ -28,7 +29,7 @@ export default function ArticlesPage() {
                 <Newspaper className="h-4 w-4" />
                 <span>Editorial Desk</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Real Estate Insights & News
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -47,11 +48,17 @@ export default function ArticlesPage() {
       </div>
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {(mockArticles as Article[]).map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="py-12 text-center text-sm text-slate-500">Loading articles...</div>
+        ) : articles.length === 0 ? (
+          <div className="py-12 text-center text-sm text-slate-500">No articles published yet.</div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {(articles as Article[]).map((article) => (
+              <ArticleCard key={article.id} article={article} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

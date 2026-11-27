@@ -104,7 +104,7 @@ export default function ContactPage() {
               <span className="inline-block text-xs font-bold uppercase tracking-wider text-primary bg-blue-50 px-3 py-1 rounded-full mb-2">
                 UrbanNest Advisory
               </span>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Contact Us &amp; Book a Site Visit
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -128,7 +128,7 @@ export default function ContactPage() {
           {/* Left Column: Contact Info */}
           <div className="lg:col-span-5 space-y-5">
             <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-7 shadow-sm space-y-5">
-              <h2 className="font-heading font-extrabold text-lg text-slate-900 border-b border-slate-100 pb-3">
+              <h2 className="font-heading font-bold text-lg text-slate-900 border-b border-slate-100 pb-3">
                 Get in Touch
               </h2>
 
@@ -209,7 +209,7 @@ export default function ContactPage() {
                   <div className="h-14 w-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
-                  <h2 className="font-heading text-2xl font-extrabold text-slate-900">
+                  <h2 className="font-heading text-2xl font-bold text-slate-900">
                     Thank You! Your Request is Sent.
                   </h2>
                   <p className="text-sm text-slate-600 max-w-md">
@@ -227,7 +227,7 @@ export default function ContactPage() {
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="border-b border-slate-100 pb-3 mb-2">
-                    <h2 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900">
+                    <h2 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
                       Send Us a Message
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">

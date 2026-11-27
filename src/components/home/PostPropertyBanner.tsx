@@ -26,7 +26,7 @@ export function PostPropertyBanner() {
                 <span>Zero Brokerage • Direct Buyer Outreach</span>
               </div>
 
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-heading font-extrabold tracking-tight text-white leading-tight">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold tracking-tight text-white leading-tight">
                 List your property for free. <br />
                 <span className="text-accent">
                   Connect with genuine buyers in 48 hours.

@@ -25,7 +25,7 @@ export default function PlotsPage() {
                 <Trees className="h-4 w-4" />
                 <span>100% Clear Title Land</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Residential Plots, Gated Enclaves & Farmhouses
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -84,7 +84,7 @@ export default function PlotsPage() {
               <div className="pt-4 mt-4 border-t border-slate-100 flex items-baseline justify-between">
                 <div>
                   <span className="text-[10px] text-slate-400 block uppercase font-bold">Price</span>
-                  <span className="text-xs font-extrabold text-slate-900">{plot.rates}</span>
+                  <span className="text-xs font-bold text-slate-900">{plot.rates}</span>
                 </div>
                 <Button size="sm" className="bg-primary text-white text-xs font-bold h-8 px-3">
                   Request Details

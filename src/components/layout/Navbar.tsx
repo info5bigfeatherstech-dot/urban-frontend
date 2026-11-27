@@ -199,7 +199,7 @@ export function Navbar() {
                     >
                       <span>{item.label}</span>
                       {item.badge && (
-                        <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 tracking-wider">
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 tracking-wider">
                           {item.badge}
                         </span>
                       )}

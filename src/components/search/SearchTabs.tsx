@@ -38,7 +38,7 @@ export function SearchTabs() {
           >
             <span>{tab.label}</span>
             {tab.badge && (
-              <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 tracking-wider">
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 tracking-wider">
                 {tab.badge}
               </span>
             )}

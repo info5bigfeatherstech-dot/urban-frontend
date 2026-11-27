@@ -12,9 +12,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
-import mockCities from "@/mocks/cities.json";
+import { usePopularCities } from "@/hooks/queries/useCities";
 
 export default function PropertyValuationPage() {
+  const { data: cities = [] } = usePopularCities();
   const [city, setCity] = useState("delhi-ncr");
   const [propertyType, setPropertyType] = useState("apartment");
   const [areaSqFt, setAreaSqFt] = useState(1450);
@@ -47,7 +48,7 @@ export default function PropertyValuationPage() {
                 <Sparkles className="h-4 w-4" />
                 <span>AI-Powered Valuation Engine</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Instant Property Valuation Report
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -70,7 +71,7 @@ export default function PropertyValuationPage() {
           {/* Valuation Form (1 col) */}
           <div className="lg:col-span-1">
             <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-md space-y-4">
-              <h2 className="font-heading font-extrabold text-base text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+              <h2 className="font-heading font-bold text-base text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
                 <Calculator className="h-5 w-5 text-primary" />
                 <span>Property Parameters</span>
               </h2>
@@ -79,7 +80,7 @@ export default function PropertyValuationPage() {
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">City</label>
                   <CustomSelect
-                    options={mockCities.map((c) => ({ label: c.name, value: c.slug }))}
+                    options={cities.map((c) => ({ label: c.name, value: c.slug }))}
                     value={city}
                     onChange={(val) => setCity(String(val))}
                     placeholder="Select City"
@@ -131,7 +132,7 @@ export default function PropertyValuationPage() {
 
                 <Button
                   onClick={() => setGenerated(true)}
-                  className="w-full h-11 bg-primary hover:bg-primary-hover text-white font-extrabold text-xs rounded-xl shadow-md gap-2 mt-2"
+                  className="w-full h-11 bg-primary hover:bg-primary-hover text-white font-bold text-xs rounded-xl shadow-md gap-2 mt-2"
                 >
                   <Sparkles className="h-4 w-4" />
                   <span>{generated ? "Update Valuation" : "Generate Free Valuation"}</span>
@@ -148,7 +149,7 @@ export default function PropertyValuationPage() {
                   <span className="text-[11px] font-bold text-primary uppercase tracking-wider block">
                     Estimated Fair Market Value
                   </span>
-                  <h3 className="text-2xl sm:text-3xl font-heading font-extrabold text-slate-900 mt-1">
+                  <h3 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 mt-1">
                     ₹{(minVal / 10000000).toFixed(2)} Cr - ₹{(maxVal / 10000000).toFixed(2)} Cr
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -158,7 +159,7 @@ export default function PropertyValuationPage() {
 
                 <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center shrink-0">
                   <span className="text-[10px] font-bold text-emerald-800 uppercase block">Accuracy</span>
-                  <span className="text-sm font-extrabold text-emerald-600 block">94.2%</span>
+                  <span className="text-sm font-bold text-emerald-600 block">94.2%</span>
                 </div>
               </div>
 
@@ -166,7 +167,7 @@ export default function PropertyValuationPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[11px] font-bold text-slate-500 uppercase block">Expected Rental</span>
-                  <span className="text-lg font-extrabold text-slate-900 block mt-1">
+                  <span className="text-lg font-bold text-slate-900 block mt-1">
                     ₹{estimatedRent.toLocaleString("en-IN")} / mo
                   </span>
                   <span className="text-[10px] text-slate-500 mt-0.5 block">Annual Yield: 3.5%</span>
@@ -174,7 +175,7 @@ export default function PropertyValuationPage() {
 
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[11px] font-bold text-slate-500 uppercase block">3-Yr Capital Growth</span>
-                  <span className="text-lg font-extrabold text-emerald-600 block mt-1 flex items-center gap-1">
+                  <span className="text-lg font-bold text-emerald-600 block mt-1 flex items-center gap-1">
                     <TrendingUp className="h-4 w-4" />
                     +24.6%
                   </span>
@@ -183,7 +184,7 @@ export default function PropertyValuationPage() {
 
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[11px] font-bold text-slate-500 uppercase block">Liquidity Index</span>
-                  <span className="text-lg font-extrabold text-primary block mt-1">High</span>
+                  <span className="text-lg font-bold text-primary block mt-1">High</span>
                   <span className="text-[10px] text-slate-500 mt-0.5 block">Avg 42 days to close</span>
                 </div>
               </div>

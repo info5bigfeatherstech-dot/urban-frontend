@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import mockArticles from "@/mocks/articles.json";
+import { useLatestArticles } from "@/hooks/queries/useContent";
 
 interface ArticleDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -14,10 +14,30 @@ interface ArticleDetailPageProps {
 
 export default function ArticleDetailPage({ params }: ArticleDetailPageProps) {
   const resolvedParams = use(params);
+  const { data: articles = [], isLoading } = useLatestArticles();
 
-  const article =
-    mockArticles.find((a) => a.id.toLowerCase() === resolvedParams.slug.toLowerCase()) ||
-    mockArticles[0];
+  const article = articles.find(
+    (a) => a.id.toLowerCase() === resolvedParams.slug.toLowerCase()
+  );
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50/60 flex items-center justify-center text-sm text-slate-500">
+        Loading article...
+      </div>
+    );
+  }
+
+  if (!article) {
+    return (
+      <div className="min-h-screen bg-slate-50/60 flex flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-base font-semibold text-slate-700">Article not found.</p>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/articles">Back to Articles</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20">
@@ -40,7 +60,7 @@ export default function ArticleDetailPage({ params }: ArticleDetailPageProps) {
             {article.category}
           </Badge>
 
-          <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight leading-tight">
             {article.title}
           </h1>
 
@@ -88,7 +108,7 @@ export default function ArticleDetailPage({ params }: ArticleDetailPageProps) {
               As India’s real estate ecosystem matures under stringent RERA oversight, buyers and investors are prioritizing planned infrastructure, institutional title verification, and sustainable living enclaves over speculative gains.
             </p>
 
-            <h3 className="font-heading font-extrabold text-xl text-slate-900 pt-4">
+            <h3 className="font-heading font-bold text-xl text-slate-900 pt-4">
               Key Insights for Buyers & Investors
             </h3>
 

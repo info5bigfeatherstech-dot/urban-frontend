@@ -4,9 +4,10 @@ import React from "react";
 import Link from "next/link";
 import { Building, ArrowLeft, ArrowUpRight, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import mockBuilders from "@/mocks/builders.json";
+import { useFeaturedBuilders } from "@/hooks/queries/useContent";
 
 export default function BuildersPage() {
+  const { data: builders = [], isLoading } = useFeaturedBuilders();
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20">
       {/* Header */}
@@ -26,7 +27,7 @@ export default function BuildersPage() {
                 <Award className="h-4 w-4" />
                 <span>Tier-1 Construction Conglomerates</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Featured Real Estate Developers
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -45,8 +46,13 @@ export default function BuildersPage() {
       </div>
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {mockBuilders.map((builder) => (
+        {isLoading ? (
+          <div className="py-12 text-center text-sm text-slate-500">Loading developers...</div>
+        ) : builders.length === 0 ? (
+          <div className="py-12 text-center text-sm text-slate-500">No featured developers available yet.</div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {builders.map((builder) => (
             <Link
               key={builder.id}
               href={`/projects?builder=${encodeURIComponent(builder.shortName)}`}
@@ -75,7 +81,8 @@ export default function BuildersPage() {
               </div>
             </Link>
           ))}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

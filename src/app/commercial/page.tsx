@@ -25,7 +25,7 @@ export default function CommercialPage() {
                 <Briefcase className="h-4 w-4" />
                 <span>Grade-A Institutional Spaces</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Commercial Office Spaces, Shops & Land
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">

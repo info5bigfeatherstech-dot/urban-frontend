@@ -26,7 +26,7 @@ export function WhyUrbanNestSection() {
           <span className="inline-block text-xs font-bold uppercase tracking-widest text-accent bg-white/10 px-3 py-1 rounded-full border border-white/10">
             The UrbanNest Advantage
           </span>
-          <h2 className="text-2xl sm:text-4xl font-heading font-extrabold tracking-tight text-white">
+          <h2 className="text-2xl sm:text-4xl font-heading font-bold tracking-tight text-white">
             Built on Rigorous Verification, Not Just Listings
           </h2>
           <p className="text-sm sm:text-base text-white/70 max-w-2xl mx-auto leading-relaxed">
@@ -48,7 +48,7 @@ export function WhyUrbanNestSection() {
                   <Icon className="h-6 w-6" />
                 </div>
 
-                <div className="font-heading text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-2">
+                <div className="font-heading text-4xl sm:text-5xl font-bold text-white tracking-tight mb-2">
                   <CountUp
                     end={stat.targetNumber}
                     suffix={stat.suffix}

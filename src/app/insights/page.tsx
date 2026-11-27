@@ -10,14 +10,12 @@ import {
 } from "lucide-react";
 import { InsightCard } from "@/components/cards/InsightCard";
 import { Button } from "@/components/ui/button";
-import { RecommendedInsight } from "@/types/insight";
-import mockInsights from "@/mocks/insights.json";
+import { useRecommendedInsights } from "@/hooks/queries/useContent";
 
 export default function InsightsPage() {
   const [activeTab, setActiveTab] = useState<"all" | "locality" | "society">("all");
   const [searchQuery, setSearchQuery] = useState("");
-
-  const insightsList = mockInsights as RecommendedInsight[];
+  const { data: insightsList = [] } = useRecommendedInsights();
 
   const filteredInsights = insightsList.filter((item) => {
     if (activeTab === "locality" && item.type !== "Locality Insight") return false;
@@ -51,7 +49,7 @@ export default function InsightsPage() {
                 <Compass className="h-4 w-4" />
                 <span>Hyper-Local Real Estate Intelligence</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-heading font-bold text-slate-900 tracking-tight">
                 Locality & Society Insights
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -80,7 +78,7 @@ export default function InsightsPage() {
                   activeTab === "all" ? "bg-white text-primary shadow-sm" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                All Insights ({mockInsights.length})
+                All Insights ({insightsList.length})
               </button>
               <button
                 type="button"

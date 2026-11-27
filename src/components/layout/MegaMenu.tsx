@@ -256,9 +256,6 @@ export function MegaMenu({ initialCategory = "buy", onClose }: MegaMenuProps) {
         <div className="flex-1 p-6 grid grid-cols-1 md:grid-cols-2 gap-6 bg-white">
           {/* Column 1: Properties in selected city */}
           <div>
-            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-3.5 pb-1 border-b border-slate-100">
-              {subData.col1Title}
-            </h4>
             <ul className="space-y-2.5">
               {subData.col1Links.map((item) => (
                 <li key={item.label}>
@@ -276,9 +273,6 @@ export function MegaMenu({ initialCategory = "buy", onClose }: MegaMenuProps) {
 
           {/* Column 2: Popular Searches / Highlights */}
           <div>
-            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-3.5 pb-1 border-b border-slate-100">
-              {subData.col2Title}
-            </h4>
             <ul className="space-y-2.5">
               {subData.col2Links.map((item) => (
                 <li key={item.label}>
