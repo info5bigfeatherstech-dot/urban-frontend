@@ -503,45 +503,6 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
               </div>
             )}
 
-            {/* Locality & Connectivity Matrix */}
-            <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-5">
-              <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-                <div>
-                  <h3 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
-                    Locality & Travel Distance
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Proximity from {property.locality}, {property.city}
-                  </p>
-                </div>
-                <Link
-                  href={`/localities`}
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-                >
-                  <span>Locality Insights</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Transit</span>
-                  <span className="text-xs font-bold text-slate-900 mt-1 block">Metro Station</span>
-                  <span className="text-xs font-bold text-primary">500 m (5 mins walk)</span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Education</span>
-                  <span className="text-xs font-bold text-slate-900 mt-1 block">Top Schools</span>
-                  <span className="text-xs font-bold text-primary">350 m away</span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Healthcare</span>
-                  <span className="text-xs font-bold text-slate-900 mt-1 block">Multi-Speciality Hospital</span>
-                  <span className="text-xs font-bold text-primary">1.2 km (4 mins drive)</span>
-                </div>
-              </div>
-            </div>
-
             {/* Poster Info Box */}
             <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
