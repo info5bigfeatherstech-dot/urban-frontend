@@ -33,6 +33,8 @@ export interface Property {
   locality: string;
   city: string;
   state: string;
+  fullAddress?: string;
+  pincode?: string;
   propertyType: PropertyType;
   postedBy: PostedByType;
   posterName: string;

@@ -54,6 +54,8 @@ interface PropertyFormState {
   state: string;
   city: string;
   locality: string;
+  fullAddress: string;
+  pincode: string;
   possessionStatus: string;
   furnishingStatus: string;
   parking: string;
@@ -122,6 +124,8 @@ const EMPTY_FORM: PropertyFormState = {
   state: "",
   city: "",
   locality: "",
+  fullAddress: "",
+  pincode: "",
   possessionStatus: "Ready to Move",
   furnishingStatus: "Semi-Furnished",
   parking: "1 Covered",
@@ -458,6 +462,8 @@ export default function AdminDashboardPage() {
         state: p.state,
         city: p.city,
         locality: p.locality,
+        fullAddress: p.fullAddress || "",
+        pincode: p.pincode || "",
         possessionStatus: p.possessionStatus,
         furnishingStatus: p.furnishingStatus,
         parking: p.parking || "1 Covered",
@@ -533,8 +539,10 @@ export default function AdminDashboardPage() {
         baths: Number(form.baths) || 1,
         areaSqFt: Number(form.areaSqFt) || 100,
         state: form.state,
-        city: form.city || matchedState?.hubCity || form.state,
+        city: form.city.trim() || matchedState?.hubCity || form.state,
         locality: form.locality,
+        fullAddress: form.fullAddress.trim(),
+        pincode: form.pincode.trim(),
         possessionStatus: form.possessionStatus,
         furnishingStatus: form.furnishingStatus,
         parking: form.parking,
@@ -999,9 +1007,26 @@ export default function AdminDashboardPage() {
                 <CustomSelect
                   options={stateSelectOptions}
                   value={form.state}
-                  onChange={(val) => setForm({ ...form, state: String(val) })}
+                  onChange={(val) => {
+                    const nextState = String(val);
+                    const matched = statesList.find((s) => s.name === nextState);
+                    setForm((prev) => ({
+                      ...prev,
+                      state: nextState,
+                      city: prev.city || matched?.hubCity || "",
+                    }));
+                  }}
                   placeholder="Select State"
                   className="h-10 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">City</label>
+                <Input
+                  value={form.city}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                  placeholder="e.g. Mumbai, Bengaluru"
+                  className="h-10"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1011,6 +1036,26 @@ export default function AdminDashboardPage() {
                   value={form.locality}
                   onChange={(e) => setForm({ ...form, locality: e.target.value })}
                   placeholder="e.g. Bandra West, Pali Hill"
+                  className="h-10"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Pincode</label>
+                <Input
+                  value={form.pincode}
+                  onChange={(e) => setForm({ ...form, pincode: e.target.value })}
+                  placeholder="e.g. 400050"
+                  className="h-10"
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-xs font-semibold text-slate-700">
+                  Full Property Address
+                </label>
+                <Input
+                  value={form.fullAddress}
+                  onChange={(e) => setForm({ ...form, fullAddress: e.target.value })}
+                  placeholder="House/Flat No., Building/Society Name, Street, Landmark"
                   className="h-10"
                 />
               </div>

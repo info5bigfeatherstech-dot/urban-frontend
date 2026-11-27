@@ -503,6 +503,29 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
               </div>
             )}
 
+            {/* Property Address Card */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200 shadow-sm flex items-start gap-3.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-primary shrink-0 mt-0.5">
+                <MapPin className="h-5 w-5" />
+              </div>
+              <div className="space-y-1 min-w-0">
+                <h2 className="font-heading font-bold text-base sm:text-lg text-slate-900">
+                  Property Address
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed break-words">
+                  {[
+                    property.fullAddress,
+                    property.locality,
+                    property.city,
+                    property.state,
+                    property.pincode ? `PIN ${property.pincode}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+              </div>
+            </div>
+
             {/* Poster Info Box */}
             <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
