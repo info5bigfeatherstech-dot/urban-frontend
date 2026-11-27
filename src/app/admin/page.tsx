@@ -47,6 +47,7 @@ interface PropertyFormState {
   listingType: "buy" | "rent" | "pg";
   propertyType: string;
   price: string;
+  priceUnit: "total" | "monthly" | "yearly";
   bhk: string;
   baths: string;
   areaSqFt: string;
@@ -55,6 +56,16 @@ interface PropertyFormState {
   locality: string;
   possessionStatus: string;
   furnishingStatus: string;
+  parking: string;
+  balconies: string;
+  ownershipType: string;
+  amenities: string[];
+  preferredTenants: string;
+  pgSharingType: string;
+  foodIncluded: boolean;
+  petFriendly: boolean;
+  nonVegAllowed: boolean;
+  noticePeriod: string;
   postedBy: string;
   posterName: string;
   images: string[];
@@ -104,6 +115,7 @@ const EMPTY_FORM: PropertyFormState = {
   listingType: "buy",
   propertyType: "",
   price: "",
+  priceUnit: "total",
   bhk: "",
   baths: "",
   areaSqFt: "",
@@ -112,6 +124,16 @@ const EMPTY_FORM: PropertyFormState = {
   locality: "",
   possessionStatus: "Ready to Move",
   furnishingStatus: "Semi-Furnished",
+  parking: "1 Covered",
+  balconies: "1",
+  ownershipType: "Freehold",
+  amenities: [],
+  preferredTenants: "Any",
+  pgSharingType: "Single",
+  foodIncluded: false,
+  petFriendly: false,
+  nonVegAllowed: true,
+  noticePeriod: "1 Month",
   postedBy: "Owner",
   posterName: "UrbanNest Verified",
   images: [],
@@ -126,6 +148,77 @@ const LISTING_TYPE_OPTIONS = [
   { label: "For Sale (Buy)", value: "buy" },
   { label: "For Rent", value: "rent" },
   { label: "PG / Co-living", value: "pg" },
+];
+
+const PRICE_UNIT_OPTIONS = [
+  { label: "Total Price", value: "total" },
+  { label: "Per Month (/mo)", value: "monthly" },
+  { label: "Per Year (/yr)", value: "yearly" },
+];
+
+const FURNISHING_OPTIONS = [
+  { label: "Furnished", value: "Furnished" },
+  { label: "Semi-Furnished", value: "Semi-Furnished" },
+  { label: "Unfurnished", value: "Unfurnished" },
+];
+
+const PARKING_OPTIONS = [
+  { label: "None", value: "None" },
+  { label: "Open Parking", value: "Open Parking" },
+  { label: "1 Covered", value: "1 Covered" },
+  { label: "2+ Covered", value: "2+ Covered" },
+  { label: "Bike & Car", value: "Bike & Car" },
+];
+
+const OWNERSHIP_OPTIONS = [
+  { label: "Freehold", value: "Freehold" },
+  { label: "Leasehold", value: "Leasehold" },
+  { label: "Co-operative Society", value: "Co-operative Society" },
+  { label: "Power of Attorney", value: "Power of Attorney" },
+];
+
+const BALCONY_OPTIONS = [
+  { label: "0 (No Balcony)", value: "0" },
+  { label: "1 Balcony", value: "1" },
+  { label: "2 Balconies", value: "2" },
+  { label: "3 Balconies", value: "3" },
+  { label: "4 Balconies", value: "4" },
+  { label: "5+ Balconies", value: "5" },
+];
+
+const PREFERRED_TENANTS_OPTIONS = [
+  { label: "Any", value: "Any" },
+  { label: "Family", value: "Family" },
+  { label: "Bachelors", value: "Bachelors" },
+  { label: "Students", value: "Students" },
+  { label: "Working Professionals", value: "Working Professionals" },
+];
+
+const PG_SHARING_OPTIONS = [
+  { label: "Single", value: "Single" },
+  { label: "Double", value: "Double" },
+  { label: "Triple", value: "Triple" },
+  { label: "Dormitory", value: "Dormitory" },
+];
+
+const NOTICE_PERIOD_OPTIONS = [
+  { label: "No Notice", value: "No Notice" },
+  { label: "15 Days", value: "15 Days" },
+  { label: "1 Month", value: "1 Month" },
+  { label: "2 Months", value: "2 Months" },
+];
+
+const AMENITY_OPTIONS = [
+  "Lift",
+  "24x7 Power Backup",
+  "24x7 Security / CCTV",
+  "Gym",
+  "Swimming Pool",
+  "Clubhouse",
+  "Garden / Park",
+  "Kids Play Area",
+  "Gas Pipeline",
+  "24x7 Water Supply",
 ];
 
 interface PropertyTableRowProps {
@@ -186,7 +279,10 @@ const PropertyTableRow = React.memo(function PropertyTableRow({
         </Badge>
       </td>
       <td className="py-3.5 px-4 font-semibold text-slate-800 whitespace-nowrap">
-        {formatPrice(p.price, { isRent: p.listingType === "rent" })}
+        {formatPrice(p.price, {
+          isRent: p.listingType === "rent" || p.listingType === "pg",
+          priceUnit: p.priceUnit,
+        })}
       </td>
       <td className="py-3.5 px-4">
         <div className="flex items-center gap-1.5">
@@ -350,6 +446,12 @@ export default function AdminDashboardPage() {
           p.listingType === "rent" ? "rent" : p.listingType === "pg" ? "pg" : "buy",
         propertyType: p.propertyType,
         price: String(p.price),
+        priceUnit:
+          p.priceUnit === "monthly"
+            ? "monthly"
+            : p.priceUnit === "yearly"
+            ? "yearly"
+            : "total",
         bhk: String(p.bhk),
         baths: String(p.baths),
         areaSqFt: String(p.areaSqFt),
@@ -358,6 +460,16 @@ export default function AdminDashboardPage() {
         locality: p.locality,
         possessionStatus: p.possessionStatus,
         furnishingStatus: p.furnishingStatus,
+        parking: p.parking || "1 Covered",
+        balconies: String(p.balconies ?? 1),
+        ownershipType: p.ownershipType || "Freehold",
+        amenities: Array.isArray(p.amenities) ? p.amenities : [],
+        preferredTenants: p.preferredTenants || "Any",
+        pgSharingType: p.pgSharingType || "Single",
+        foodIncluded: Boolean(p.foodIncluded),
+        petFriendly: Boolean(p.petFriendly),
+        nonVegAllowed: p.nonVegAllowed !== false,
+        noticePeriod: p.noticePeriod || "1 Month",
         postedBy: p.postedBy,
         posterName: p.posterName,
         images: Array.isArray(p.images) ? p.images : [],
@@ -416,6 +528,7 @@ export default function AdminDashboardPage() {
         listingType: form.listingType,
         propertyType: form.propertyType || "Apartment / Flat",
         price: Number(form.price) || 0,
+        priceUnit: form.priceUnit,
         bhk: Number(form.bhk) || 1,
         baths: Number(form.baths) || 1,
         areaSqFt: Number(form.areaSqFt) || 100,
@@ -424,6 +537,16 @@ export default function AdminDashboardPage() {
         locality: form.locality,
         possessionStatus: form.possessionStatus,
         furnishingStatus: form.furnishingStatus,
+        parking: form.parking,
+        balconies: Number(form.balconies) || 0,
+        ownershipType: form.ownershipType,
+        amenities: form.amenities,
+        preferredTenants: form.preferredTenants,
+        pgSharingType: form.pgSharingType,
+        foodIncluded: form.foodIncluded,
+        petFriendly: form.petFriendly,
+        nonVegAllowed: form.nonVegAllowed,
+        noticePeriod: form.noticePeriod,
         postedBy: form.postedBy,
         posterName: form.posterName,
         images: [...form.images, ...uploadedImageUrls],
@@ -834,14 +957,30 @@ export default function AdminDashboardPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">Price (₹)</label>
-                <Input
-                  type="number"
-                  required
-                  value={form.price}
-                  onChange={(e) => setForm({ ...form, price: e.target.value })}
-                  placeholder="15000000"
-                  className="h-10"
-                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    required
+                    value={form.price}
+                    onChange={(e) => setForm({ ...form, price: e.target.value })}
+                    placeholder={form.priceUnit === "total" ? "15000000" : "25000"}
+                    className="h-10 flex-1 min-w-0"
+                  />
+                  <div className="w-36 shrink-0">
+                    <CustomSelect
+                      options={PRICE_UNIT_OPTIONS}
+                      value={form.priceUnit}
+                      onChange={(val) =>
+                        setForm({
+                          ...form,
+                          priceUnit: val as "total" | "monthly" | "yearly",
+                        })
+                      }
+                      placeholder="Billing"
+                      className="h-10 text-xs"
+                    />
+                  </div>
+                </div>
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">Area (sq.ft)</label>
@@ -900,7 +1039,163 @@ export default function AdminDashboardPage() {
                   className="h-10"
                 />
               </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Furnishing Status</label>
+                <CustomSelect
+                  options={FURNISHING_OPTIONS}
+                  value={form.furnishingStatus}
+                  onChange={(val) => setForm({ ...form, furnishingStatus: String(val) })}
+                  placeholder="Select Furnishing"
+                  className="h-10 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Parking Space</label>
+                <CustomSelect
+                  options={PARKING_OPTIONS}
+                  value={form.parking}
+                  onChange={(val) => setForm({ ...form, parking: String(val) })}
+                  placeholder="Select Parking"
+                  className="h-10 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Balconies</label>
+                <CustomSelect
+                  options={BALCONY_OPTIONS}
+                  value={form.balconies}
+                  onChange={(val) => setForm({ ...form, balconies: String(val) })}
+                  placeholder="Select Balconies"
+                  className="h-10 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Ownership Type</label>
+                <CustomSelect
+                  options={OWNERSHIP_OPTIONS}
+                  value={form.ownershipType}
+                  onChange={(val) => setForm({ ...form, ownershipType: String(val) })}
+                  placeholder="Select Ownership"
+                  className="h-10 text-xs"
+                />
+              </div>
             </div>
+
+            {/* Amenities Multi-select */}
+            <div className="space-y-2 pt-1">
+              <label className="text-xs font-semibold text-slate-700">
+                Amenities ({form.amenities.length} selected)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {AMENITY_OPTIONS.map((amenity) => {
+                  const selected = form.amenities.includes(amenity);
+                  return (
+                    <button
+                      key={amenity}
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          amenities: selected
+                            ? prev.amenities.filter((a) => a !== amenity)
+                            : [...prev.amenities, amenity],
+                        }))
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                        selected
+                          ? "bg-primary text-white border-primary"
+                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {amenity}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Rent & PG Preferences */}
+            {(form.listingType === "rent" || form.listingType === "pg") && (
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
+                  {form.listingType === "pg" ? "PG & Co-living Options" : "Rental Preferences"}
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700">Preferred Tenants</label>
+                    <CustomSelect
+                      options={PREFERRED_TENANTS_OPTIONS}
+                      value={form.preferredTenants}
+                      onChange={(val) => setForm({ ...form, preferredTenants: String(val) })}
+                      placeholder="Select Tenants"
+                      className="h-10 text-xs bg-white"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700">Notice Period</label>
+                    <CustomSelect
+                      options={NOTICE_PERIOD_OPTIONS}
+                      value={form.noticePeriod}
+                      onChange={(val) => setForm({ ...form, noticePeriod: String(val) })}
+                      placeholder="Select Notice Period"
+                      className="h-10 text-xs bg-white"
+                    />
+                  </div>
+                  {form.listingType === "pg" && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">PG Sharing Type</label>
+                      <CustomSelect
+                        options={PG_SHARING_OPTIONS}
+                        value={form.pgSharingType}
+                        onChange={(val) => setForm({ ...form, pgSharingType: String(val) })}
+                        placeholder="Select Sharing"
+                        className="h-10 text-xs bg-white"
+                      />
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {form.listingType === "pg" && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, foodIncluded: !form.foodIncluded })}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                        form.foodIncluded
+                          ? "bg-emerald-600 text-white border-emerald-600"
+                          : "bg-white text-slate-700 border-slate-200"
+                      }`}
+                    >
+                      Food Included: {form.foodIncluded ? "Yes" : "No"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, petFriendly: !form.petFriendly })}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                      form.petFriendly
+                        ? "bg-primary text-white border-primary"
+                        : "bg-white text-slate-700 border-slate-200"
+                    }`}
+                  >
+                    Pet Friendly: {form.petFriendly ? "Yes" : "No"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, nonVegAllowed: !form.nonVegAllowed })}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                      form.nonVegAllowed
+                        ? "bg-primary text-white border-primary"
+                        : "bg-white text-slate-700 border-slate-200"
+                    }`}
+                  >
+                    Non-Veg Allowed: {form.nonVegAllowed ? "Yes" : "No"}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">

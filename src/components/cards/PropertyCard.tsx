@@ -112,6 +112,8 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
           <PriceTag
             price={property.price}
             pricePerSqFt={property.pricePerSqFt}
+            isRent={property.listingType === "rent" || property.listingType === "pg"}
+            priceUnit={property.priceUnit}
             size="md"
           />
         </div>

@@ -65,6 +65,11 @@ export const PROPERTY_TYPE_OPTIONS: Array<{ label: string; value: PropertyType |
   { label: "Office Space", value: "Office Space" },
   { label: "Shop / Showroom", value: "Shop / Showroom" },
   { label: "Studio Apartment", value: "Studio Apartment" },
+  { label: "1 RK", value: "1 RK" },
+  { label: "PG / Co-living", value: "PG / Co-living" },
+  { label: "Hostel / Shared Room", value: "Hostel / Shared Room" },
+  { label: "Duplex", value: "Duplex" },
+  { label: "Farmhouse", value: "Farmhouse" },
 ];
 
 export const QUICK_FILTERS = [

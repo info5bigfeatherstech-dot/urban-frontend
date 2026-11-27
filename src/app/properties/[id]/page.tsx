@@ -17,18 +17,11 @@ import {
   ShieldCheck,
   ArrowUp,
   Compass,
-  Building2,
-  Sparkles,
   Share2,
   Camera,
   Play,
   Video,
-  Waves,
-  Dumbbell,
-  Zap,
   Car,
-  Trees,
-  ShieldAlert,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -406,13 +399,72 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
                 </div>
                 <div>
                   <span className="text-slate-500 block font-medium">Ownership Type</span>
-                  <span className="font-bold text-slate-800 text-sm">Freehold Title</span>
+                  <span className="font-bold text-slate-800 text-sm">
+                    {property.ownershipType || "Freehold"}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block font-medium">Age of Construction</span>
-                  <span className="font-bold text-slate-800 text-sm">Brand New (0-1 Year)</span>
+                  <span className="text-slate-500 block font-medium">Parking Space</span>
+                  <span className="font-bold text-slate-800 text-sm flex items-center gap-1 mt-0.5">
+                    <Car className="h-3.5 w-3.5 text-primary" />
+                    <span>{property.parking || "Available"}</span>
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block font-medium">Balconies</span>
+                  <span className="font-bold text-slate-800 text-sm">
+                    {property.balconies ?? 1}
+                  </span>
                 </div>
               </div>
+
+              {(property.listingType === "rent" || property.listingType === "pg") && (
+                <div className="pt-4 border-t border-slate-100 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    {property.listingType === "pg" ? "PG & Co-living Details" : "Rental Preferences"}
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-3 gap-x-6 text-xs">
+                    {property.preferredTenants && (
+                      <div>
+                        <span className="text-slate-500 block font-medium">Preferred Tenants</span>
+                        <span className="font-bold text-slate-800 text-sm">{property.preferredTenants}</span>
+                      </div>
+                    )}
+                    {property.listingType === "pg" && property.pgSharingType && (
+                      <div>
+                        <span className="text-slate-500 block font-medium">Sharing Type</span>
+                        <span className="font-bold text-slate-800 text-sm">{property.pgSharingType}</span>
+                      </div>
+                    )}
+                    {property.listingType === "pg" && (
+                      <div>
+                        <span className="text-slate-500 block font-medium">Food Included</span>
+                        <span className="font-bold text-slate-800 text-sm">
+                          {property.foodIncluded ? "Yes" : "No"}
+                        </span>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-slate-500 block font-medium">Pet Friendly</span>
+                      <span className="font-bold text-slate-800 text-sm">
+                        {property.petFriendly ? "Yes" : "No"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block font-medium">Non-Veg Allowed</span>
+                      <span className="font-bold text-slate-800 text-sm">
+                        {property.nonVegAllowed !== false ? "Yes" : "No"}
+                      </span>
+                    </div>
+                    {property.noticePeriod && (
+                      <div>
+                        <span className="text-slate-500 block font-medium">Notice Period</span>
+                        <span className="font-bold text-slate-800 text-sm">{property.noticePeriod}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* =========================================================================
@@ -425,52 +477,31 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
               propertyType={property.propertyType || "Independent Floor"}
             />
 
-            {/* Society & Lifestyle Amenities */}
-            <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
-              <div className="border-b border-slate-100 pb-3">
-                <h3 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
-                  Society & Lifestyle Amenities
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Exclusive world-class facilities managed under resident association
-                </p>
-              </div>
+            {/* Society & Lifestyle Amenities (Dynamic from API) */}
+            {Array.isArray(property.amenities) && property.amenities.length > 0 && (
+              <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
+                <div className="border-b border-slate-100 pb-3">
+                  <h3 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
+                    Society &amp; Lifestyle Amenities
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Facilities available with this property
+                  </p>
+                </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <Waves className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">Infinity Pool</span>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <Dumbbell className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">State Gym</span>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <Building2 className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">Clubhouse</span>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <ShieldAlert className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">24x7 Security</span>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <Zap className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">100% Power Backup</span>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <Car className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">EV Charging Bays</span>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <Trees className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">Zen Garden & Track</span>
-                </div>
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <Sparkles className="h-5 w-5 text-primary shrink-0" />
-                  <span className="text-xs font-bold text-slate-800">Kids Play Haven</span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {property.amenities.map((amenity) => (
+                    <div
+                      key={amenity}
+                      className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100"
+                    >
+                      <CheckCircle className="h-5 w-5 text-primary shrink-0" />
+                      <span className="text-xs font-bold text-slate-800">{amenity}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Locality & Connectivity Matrix */}
             <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-5">
@@ -551,10 +582,20 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
             <div className="sticky top-32 p-6 rounded-3xl bg-white border border-slate-200 shadow-xl space-y-6">
               <div>
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                  Total Asking Price
+                  {property.priceUnit === "monthly"
+                    ? "Monthly Rent"
+                    : property.priceUnit === "yearly"
+                    ? "Yearly Rent"
+                    : "Total Asking Price"}
                 </span>
                 <div className="mt-1">
-                  <PriceTag price={property.price} pricePerSqFt={property.pricePerSqFt} size="lg" />
+                  <PriceTag
+                    price={property.price}
+                    pricePerSqFt={property.pricePerSqFt}
+                    isRent={property.listingType === "rent" || property.listingType === "pg"}
+                    priceUnit={property.priceUnit}
+                    size="lg"
+                  />
                 </div>
                 <div className="mt-2 text-xs font-semibold text-slate-500 flex items-center justify-between">
                   <span>Price per sq.ft:</span>

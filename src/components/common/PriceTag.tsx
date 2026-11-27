@@ -6,6 +6,7 @@ interface PriceTagProps {
   price: number;
   pricePerSqFt?: number;
   isRent?: boolean;
+  priceUnit?: string;
   size?: "sm" | "md" | "lg";
   className?: string;
 }
@@ -14,10 +15,11 @@ export function PriceTag({
   price,
   pricePerSqFt,
   isRent = false,
+  priceUnit,
   size = "md",
   className,
 }: PriceTagProps) {
-  const formatted = formatPrice(price, { isRent });
+  const formatted = formatPrice(price, { isRent, priceUnit });
 
   return (
     <div className={cn("flex items-baseline gap-1.5 flex-wrap", className)}>

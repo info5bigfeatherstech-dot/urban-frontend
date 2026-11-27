@@ -10,15 +10,30 @@
  * 12500000 -> "₹1.25 Cr"
  * 20000000 -> "₹2 Cr"
  */
-export function formatPrice(amount: number, options?: { isRent?: boolean }): string {
+export function formatPrice(
+  amount: number,
+  options?: { isRent?: boolean; priceUnit?: string }
+): string {
   if (amount == null || isNaN(amount)) return "₹Price on Request";
 
-  if (options?.isRent) {
+  const unit = options?.priceUnit;
+  const suffix =
+    unit === "yearly"
+      ? "/yr"
+      : unit === "monthly" || (!unit && options?.isRent)
+      ? "/mo"
+      : "";
+
+  if (suffix) {
+    if (amount >= 10000000) {
+      const inCr = (amount / 10000000).toFixed(2).replace(/\.00$/, "").replace(/(\.[1-9])0$/, "$1");
+      return `₹${inCr} Cr${suffix}`;
+    }
     if (amount >= 100000) {
       const inLacs = (amount / 100000).toFixed(2).replace(/\.00$/, "").replace(/(\.[1-9])0$/, "$1");
-      return `₹${inLacs} L/mo`;
+      return `₹${inLacs} L${suffix}`;
     }
-    return `₹${amount.toLocaleString("en-IN")}/mo`;
+    return `₹${amount.toLocaleString("en-IN")}${suffix}`;
   }
 
   if (amount >= 10000000) {

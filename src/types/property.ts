@@ -8,6 +8,11 @@ export type PropertyType =
   | "Shop / Showroom"
   | "Studio Apartment"
   | "Serviced Apartment"
+  | "1 RK"
+  | "PG / Co-living"
+  | "Hostel / Shared Room"
+  | "Duplex"
+  | "Farmhouse"
   | string;
 
 export type PostedByType = "Owner" | "Dealer" | "Builder" | string;
@@ -20,6 +25,7 @@ export interface Property {
   id: string;
   title: string;
   price: number;
+  priceUnit?: "total" | "monthly" | "yearly" | string;
   pricePerSqFt: number;
   bhk: number; // e.g. 1, 2, 3, 4
   baths: number;
@@ -37,9 +43,7 @@ export interface Property {
   furnishingStatus: FurnishingStatus;
   parking?: string;
   balconies?: number;
-  propertyAge?: string;
   ownershipType?: string;
-  reraId?: string;
   amenities?: string[];
   preferredTenants?: string;
   pgSharingType?: string;
