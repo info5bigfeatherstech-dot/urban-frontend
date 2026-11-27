@@ -35,6 +35,18 @@ export interface Property {
   isAvailable?: boolean;
   possessionStatus: PossessionStatus;
   furnishingStatus: FurnishingStatus;
+  parking?: string;
+  balconies?: number;
+  propertyAge?: string;
+  ownershipType?: string;
+  reraId?: string;
+  amenities?: string[];
+  preferredTenants?: string;
+  pgSharingType?: string;
+  foodIncluded?: boolean;
+  petFriendly?: boolean;
+  nonVegAllowed?: boolean;
+  noticePeriod?: string;
   images: string[];
   videos?: string[];
   facing?: string;
